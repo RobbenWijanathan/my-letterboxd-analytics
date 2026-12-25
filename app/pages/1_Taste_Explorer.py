@@ -1,0 +1,1 @@
+"""Taste explorer page."""
