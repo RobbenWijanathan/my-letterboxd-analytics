@@ -12,17 +12,25 @@ from src.export_web import export
 
 
 def test_export(tmp_path, monkeypatch):
-    monkeypatch.setattr("src.export_web.POSTERS", {"Other (2018)": "/fallback.jpg"})
+    def fake_get(path, **params):
+        if path == "movie/7":
+            return {"genres": [{"name": "Drama"}], "poster_path": "/abc.jpg", "runtime": 100,
+                    "original_language": "en", "popularity": 42, "vote_count": 10, "vote_average": 8}
+        return {"total_pages": 0, "results": []}
+
+    details.cache_clear()
+    monkeypatch.setattr("app.enrich.get", fake_get)
     data = tmp_path / "data/processed"
     static = tmp_path / "app/static"
     for folder in [data, static]:
         folder.mkdir(parents=True)
 
+    (tmp_path / "data/overrides.csv").write_text("letterboxd_uri,tmdb_id,media_type\none,7,movie\n")
     (data / "films.csv").write_text(
-        "Letterboxd URI,Name,Year,tmdb_id,genres,directors,cast,countries,language,runtime,vote_average,poster_path,popularity,Watched Date\n"
-        'one,Example,2020,7,"[""Drama""]",[],[],[],en,100,8,/abc.jpg,42,2024-02-02\n'
-        "two,Other,2018,,[],[],[],[],,,,,,\n"
-        "three,Unrated,2022,,[],[],[],[],,,,,,\n"
+        "Letterboxd URI,Name,Year,Watched Date\n"
+        "one,Example,2020,2024-02-02\n"
+        "two,Other,2018,\n"
+        "three,Unrated,2022,\n"
     )
     (data / "ratings.csv").write_text("Letterboxd URI,Rating\none,4.5\n")
     (data / "watchlist.csv").write_text("Letterboxd URI\ntwo\n")
@@ -33,9 +41,10 @@ def test_export(tmp_path, monkeypatch):
     rated, queued, unrated = result["films"]
     assert rated["watchedDate"] == "2024-02-02" and rated["popularity"] == 42
     assert unrated["watched"] and unrated["rating"] is None
-    assert queued["poster_path"] == "/fallback.jpg"
+    assert queued["poster_path"] is None
     assert not queued["watched"]
     assert rated["poster_path"] == "/abc.jpg"
+    assert rated["media_type"] == "movie" and rated["tmdb_id"] == 7
     assert rated["genres"] == ["Drama"]
     assert rated["crowd"] == 4 and rated["rating"] == 4.5
     assert queued["unmatched"] and queued["watchlist"]
@@ -49,7 +58,7 @@ def test_export_rejects_missing_watchlist_film(tmp_path):
     data.mkdir(parents=True)
     (data / "ratings.csv").write_text("Letterboxd URI,Rating\none,4\n")
     (data / "watchlist.csv").write_text("Letterboxd URI\ntwo\n")
-    (data / "films.csv").write_text("Letterboxd URI,Name,Year,tmdb_id,genres,directors,cast,countries,language,runtime,vote_average\none,Example,2020,,[],[],[],[],,,\n")
+    (data / "films.csv").write_text("Letterboxd URI,Name,Year,tmdb_id,media_type,genres,directors,cast,countries,language,runtime,vote_average\none,Example,2020,,,[],[],[],[],,,\n")
     with pytest.raises(ValueError, match="out of sync"):
         export(tmp_path)
 
@@ -86,7 +95,7 @@ def test_page_roles(client):
 
 def test_match_nearby_year_and_cache(client, monkeypatch):
     empty = {"total_pages": 0, "results": []}
-    match = {"total_pages": 1, "results": [{"title": "Example", "original_title": "Example", "id": 1}]}
+    match = {"total_pages": 1, "results": [{"title": "Example", "original_title": "Example", "id": 1, "release_date": "2019-03-12"}]}
     movie = {
         "genres": [{"name": "Drama"}], "runtime": 0,
         "production_countries": [{"name": "Japan", "iso_3166_1": "JP"},
@@ -107,25 +116,12 @@ def test_match_nearby_year_and_cache(client, monkeypatch):
 
 
 def test_ambiguous_match(client, monkeypatch):
-    results = [{"title": "Example", "original_title": "Example", "id": i} for i in [1, 2]]
+    results = [{"title": "Example", "original_title": "Example", "id": i, "release_date": "2020-01-01"} for i in [1, 2]]
     monkeypatch.setattr("app.enrich.get", Mock(return_value={"total_pages": 1, "results": results}))
     response = client.post("/api/enrich", json=batch)
-    assert response.json == {"films": [{"unmatched": True}]}
-
-
-def test_artwork_does_not_resolve_ambiguous_metadata(client, monkeypatch):
-    monkeypatch.setattr("app.enrich.POSTERS", {"Example (2020)": "/reviewed.jpg"})
-    monkeypatch.setattr("app.enrich.get", Mock(return_value={"total_pages": 2, "results": []}))
-    film = client.post("/api/enrich", json=batch).json["films"][0]
-    assert film == {"unmatched": True, "poster_path": "/reviewed.jpg"}
-
-
-def test_search_poster_requires_matching_year(client, monkeypatch):
-    films = [{"title": "Example", "release_date": "2015-01-01", "poster_path": "/old.jpg"},
-             {"title": "Example", "release_date": "2020-02-01", "poster_path": "/new.jpg"}]
-    monkeypatch.setattr("app.enrich.get", Mock(return_value={"total_pages": 2, "results": films}))
-    film = client.post("/api/enrich", json=batch).json["films"][0]
-    assert film == {"unmatched": True, "poster_path": "/new.jpg"}
+    film = response.json["films"][0]
+    assert film["unmatched"] and film["poster_path"] is None
+    assert "ambiguous movie" in film["reason"]
 
 
 def test_limits_and_failure(client, monkeypatch):

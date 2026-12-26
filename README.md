@@ -33,9 +33,9 @@ Open [Your Analytics](http://127.0.0.1:5000/) or [Dev's Analytics](http://127.0.
 
 ## Updating the data
 
-Replace the previous export in `data/raw/`, run all cells again and rebuild with `python -m src.export_web`. Keep `data/cache/` to reuse completed searches and movie details. Review `data/processed/unmatched.csv`, add corrections to `data/overrides.csv` and rerun.
+Replace the previous export in `data/raw/`, run all cells again and rebuild with `python -m src.export_web`. Keep `data/cache/` to reuse matches and details. For matching changes alone, run the export command directly against existing processed tables. It refreshes metadata and gaps, retries outdated misses and rebuilds the dashboard.
 
-The exporter reads films, ratings, diary and watchlist tables from `data/processed/`. It checks film URIs in `data/raw/watched.csv` when available. For earlier notebook runs it can recover posters from cached details. The dashboard reads the snapshot without calling the TMDB API. Posters load from TMDB's image CDN. Both dashboards use reviewed title and year fallbacks in `app/static/posters.json` for missing artwork. These paths do not resolve ambiguous metadata matches.
+The notebook, exporter and upload API share the [TMDB matcher](app/enrich.py). It checks movies first, then TV. TV creators appear under directors and series are excluded from runtime charts. Review `data/processed/unmatched.csv` and [correct personal matches](docs/how_to_run.md) in `data/overrides.csv`. The dashboard reads the generated snapshot. Posters come from the matched record and load from TMDB's image CDN.
 
 ## Visitor uploads
 

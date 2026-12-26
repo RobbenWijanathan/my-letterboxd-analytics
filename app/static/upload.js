@@ -5,7 +5,7 @@ const message = byId("status");
 const progress = byId("progress");
 const maxBytes = 10 * 1024 * 1024;
 const maxFilms = 5000;
-const sessionKey = "mla-export";
+const sessionKey = "mla-export-v2";
 let current = null;
 
 function saveSession() {
@@ -204,6 +204,7 @@ drop.ondrop = event => {
 };
 
 try {
+  sessionStorage.removeItem("mla-export");
   const saved = sessionStorage.getItem(sessionKey);
   if (saved) showExport(JSON.parse(saved));
 } catch {

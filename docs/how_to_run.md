@@ -61,7 +61,7 @@ From the project root with the environment active, run the following command on 
 jupyter lab notebooks/analysis.ipynb
 ```
 
-Select the Python kernel for the virtual environment. Choose **Kernel → Restart Kernel and Run All Cells**. The first run fetches movie details and saves the clean tables. Wait for the kernel to become idle and check for errors.
+Select the Python kernel for the virtual environment. Choose **Kernel → Restart Kernel and Run All Cells**. The first run fetches movie and series details and saves the clean tables. Wait for the kernel to become idle and check for errors.
 
 ## 6. Find the outputs
 
@@ -76,7 +76,7 @@ Clear all cell outputs before sharing the notebook to keep personal results priv
 
 Replace the old export files in `data/raw/`, including any optional files that changed. Remove stale optional files. Keep the cache and overrides, then restart and run all cells. Rebuild the snapshot after each update.
 
-For an unresolved or incorrect match, find the movie on TMDB and copy the numeric ID after `/movie/` in its URL. In `data/overrides.csv`, keep the header and add the exact film URI from the export followed by a comma and the ID. Use `TV` in the ID column for a confirmed series. Keep one row per URI. Rerun all cells. Confirmed TV entries stay in the review file with reason TV.
+For an unresolved or incorrect match, copy the exact film URI from your export and the numeric ID after `/movie/` or `/tv/` on TMDB. In `data/overrides.csv`, keep the header `letterboxd_uri,tmdb_id,media_type` and add one row per URI with type `movie` or `tv`. Run `python -m src.export_web` to refresh the existing tables and snapshot. Rerun the notebook to regenerate figures. Uploads use title and year only.
 
 ## 8. Check the dashboard
 
@@ -90,7 +90,7 @@ For an existing Railway CLI deployment, rebuild the snapshot locally and copy th
 - **File missing.** Check for an extra folder inside `data/raw/` and launch Jupyter from the repository root.
 - **Import error.** Check the selected kernel and reinstall requirements in the activated environment.
 - **401 or missing token.** Check the read access token, save `.env` and restart the kernel. An existing environment variable takes precedence.
-- **429, timeout or service error.** Wait and rerun. Completed matches and details are cached. For a 404 on a manual ID, verify the movie ID.
-- **Cached miss.** Add an override. To refresh one movie’s metadata, remove its corresponding `movie_ID.json` from the cache and rerun.
+- **429, timeout or service error.** Wait and rerun. Completed matches and details are cached. For a 404 on a manual ID, verify the type and ID.
+- **Cached miss.** Add an override. To refresh one title’s metadata, remove its corresponding `movie_ID.json` or `tv_ID.json` from the cache and rerun.
 - **Missing trend.** Check diary coverage and the viewing date rules in the [methodology](methodology.md).
-- **Missing poster.** Check the match first. If a movie or series only needs artwork, add its exact `Title (Year)` and TMDB poster path to `app/static/posters.json`. Rebuild the snapshot, restart Flask and reload the ZIP to refresh saved results. A title and year remain visible if the CDN is unavailable.
+- **Missing poster.** Check the match and its TMDB record. The catalogue shows the title and year if no poster is available.
