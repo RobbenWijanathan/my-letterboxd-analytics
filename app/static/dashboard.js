@@ -82,6 +82,7 @@ function stats(parent, items) {
   parent.replaceChildren();
   for (const [label, value, star] of items) {
     const stat = node("div", null, "stat");
+    stat.dataset.value = value;
     stat.append(node("b", value));
     if (star) stat.append(node("i", "★"));
     stat.append(node("span", label));
@@ -327,6 +328,9 @@ function histogram(parent, title, values, labels, color) {
 }
 
 function renderBasic({films, diary}) {
+  byId("geography").replaceChildren();
+  byId("picks").replaceChildren();
+  byId("export").onclick = () => exportReport(films);
   stopPosters?.();
   reveal.disconnect();
   for (const chart of charts.splice(0)) chart.destroy();
@@ -407,6 +411,8 @@ function rankings(films) {
 
 function renderMetadata(films) {
   byId("metadata").hidden = false;
+  worldMap(films);
+  recommendations(films);
   for (const block of document.querySelectorAll("#metadata > section, #unmatched")) observe(block);
   byId("dimension").onchange = () => rankings(films);
   rankings(films);

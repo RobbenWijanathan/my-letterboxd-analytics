@@ -170,7 +170,7 @@ function filmCharts(rated) {
   for (const [key, title] of Object.entries(fields)) {
     const groups = groupFilms(rated, key).slice(0, 8);
     if (!groups.length) continue;
-    const block = section(byId("leaders"), "Top " + title.toLowerCase(), "n ≥ 3");
+    const block = section(byId(key === "countries" ? "geography" : "leaders"), "Top " + title.toLowerCase(), "n ≥ 3");
     const rows = groups.map(([name, films]) => [
       name, films.length, average(films.map(f => f.rating)).toFixed(2) + " ★",
     ]);
