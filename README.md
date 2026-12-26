@@ -14,7 +14,7 @@ The local map uses [@svg-maps/world 2.0.0](https://www.npmjs.com/package/@svg-ma
 
 Choose a year or a rolling range in Watch calendar. Ranges end on the latest diary date, including rewatches. The last 30 days, six months and one year show daily counts. Three years, five years and all time show monthly counts by year. The PDF always covers all diary years.
 
-Select **Download images** to preview a group, then choose Instagram Post (1080 × 1350) or Story (1080 × 1920). PNGs are rendered at twice those dimensions. Use the arrows to preview numbered pages. A single page downloads as PNG, multiple pages or **All groups** download as a ZIP. Top Rated includes the entire rated list, so large collections can take time. The calendar and map use their current selections.
+Select **Download images** to preview a group, then choose Instagram Post (1080 × 1350) or Story (1080 × 1920). Story is the default. Select **2× HD** for double resolution. Use the arrows to preview numbered pages. **Download** saves the current PNG and **Save ZIP** includes every page in the selection. **Share** opens the device share sheet when file sharing is available. Otherwise, choose Instagram Story or X to save the PNG and attach it manually. The dashboard never uploads the image. Top Rated includes the entire rated list, so large collections can take time. The calendar and map use their current selections.
 
 ## Run locally
 

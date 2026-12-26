@@ -1,4 +1,4 @@
-// Lay out at phone width and render directly to 2160px-wide PNGs.
+// Lay out at phone width and render at up to twice the Instagram dimensions.
 const pageWidth = 480;
 const inset = 20;
 const contentWidth = pageWidth - inset * 2;
@@ -8,7 +8,8 @@ function imageGroups() {
   const blocks = selector => [...document.querySelectorAll(selector)].filter(el => !el.closest("[hidden]"));
   const groups = {
     "Overview": [...blocks("#stats, #metadata > section:has(#comparison)"),
-                 ...blocks("#differences section, #metadata > section:has(#groups), #picks section")],
+                 ...blocks("#differences section"),
+                 ...blocks("#metadata > section:has(#groups), #picks section")],
     "Top Rated": blocks("#favorites section"),
     "General Plots": blocks("#distributions section, #activity section"),
     "Watch Calendar": blocks("#calendar section"),
@@ -22,33 +23,57 @@ function imageGroups() {
   return Object.entries(groups).filter(([, items]) => items.length);
 }
 
+function downloadFile(file) {
+  const link = node("a");
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
 async function openImages() {
   const dialog = byId("png-preview");
   const format = byId("image-format");
   const group = byId("image-group");
+  const hd = byId("image-hd");
   const status = byId("page-number");
   const image = dialog.querySelector("img");
   const save = byId("save-images");
+  const archive = byId("save-zip");
+  const share = byId("share-image");
+  const options = byId("share-options");
+  const note = byId("share-note");
   const prev = byId("previous-page");
   const next = byId("next-page");
   const groups = imageGroups();
   group.replaceChildren(...groups.map(([title]) => new Option(title, title)));
   group.add(new Option("All groups · ZIP", "all"));
-  let pages, index, preview;
+  format.value = "1920";
+  hd.checked = false;
+  let pages = [], index = 0, preview;
   const controller = new AbortController();
   const signal = controller.signal;
 
   function busy(message) {
+    options.hidden = true;
+    note.textContent = "";
     status.textContent = message;
-    for (const el of [format, group, prev, next, save]) el.disabled = true;
+    for (const el of [format, group, hd, prev, next, save, archive, share]) el.disabled = true;
   }
-  function ready(message) {
-    status.textContent = message;
-    format.disabled = group.disabled = false;
+  function ready() {
+    status.textContent = (index + 1) + " / " + pages.length;
+    format.disabled = group.disabled = hd.disabled = false;
     prev.disabled = index === 0;
     next.disabled = index === pages.length - 1;
-    save.disabled = !preview;
-    save.textContent = group.value === "all" || pages.length > 1 ? "Download ZIP" : "Download PNG";
+    save.disabled = archive.disabled = share.disabled = !preview;
+    archive.hidden = group.value !== "all" && pages.length === 1;
+  }
+
+  // Keep the exact file shown for sharing, downloading and ZIP export.
+  async function pageFile(page) {
+    if (page.file) return page.file;
+    const blob = await renderImage(page, signal, hd.checked ? 2 : 1);
+    return new File([blob], page.filename, {type: "image/png"});
   }
   async function show(i) {
     index = i;
@@ -58,59 +83,84 @@ async function openImages() {
     if (image.src) URL.revokeObjectURL(image.src);
     try {
       const page = pages[index];
-      const blob = await renderImage(page, signal);
+      const file = await pageFile(page);
       if (signal.aborted) return;
-      preview = blob;
-      image.src = URL.createObjectURL(blob);
-      image.alt = page.title;
+      image.src = URL.createObjectURL(file);
+      image.alt = page.title + " " + page.number;
+      await image.decode();
+      if (signal.aborted) return;
+      page.file = preview = file;
       image.hidden = false;
-      ready((index + 1) + " / " + pages.length);
+      ready();
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);
-      ready("Preview failed");
+      ready();
+      status.textContent = "Preview failed";
     }
   }
   function layout() {
-    const height = Number(format.value) * 2 / density;
+    const height = Number(format.value) * pageWidth / 1080;
     pages = groups.filter(([name]) => group.value === "all" || group.value === name)
                   .flatMap(([name, blocks]) => imagePages(name, blocks, height));
     show(0);
   }
   prev.onclick = () => show(index - 1);
   next.onclick = () => show(index + 1);
-  format.onchange = group.onchange = layout;
+  format.onchange = group.onchange = hd.onchange = layout;
   byId("close-preview").onclick = () => dialog.close();
   dialog.onclose = () => {
     controller.abort();
     URL.revokeObjectURL(image.src);
     image.removeAttribute("src");
     image.hidden = true;
+    pages = [];
+    preview = null;
   };
-  save.onclick = async () => {
+
+  save.onclick = () => downloadFile(preview);
+  share.onclick = async () => {
+    note.textContent = "";
+    const data = {files: [preview]};
     try {
-      const link = node("a");
-      let blob = preview;
-      link.download = pages[index].filename;
-      if (group.value === "all" || pages.length > 1) {
-        const zip = new JSZip();
-        for (const [i, page] of pages.entries()) {
-          busy("Saving " + (i + 1) + " / " + pages.length);
-          zip.file(page.filename, i === index ? preview : await renderImage(page, signal));
-          signal.throwIfAborted();
-        }
-        blob = await zip.generateAsync({type: "blob"});
-        link.download = "mla-" + (group.value === "all" ? "all" : pages[0].slug) + ".zip";
+      if (navigator.share && navigator.canShare?.(data)) {
+        // Call directly in the click handler while user activation is still valid.
+        await navigator.share(data);
+        return;
       }
+    } catch (error) {
+      if (error.name === "AbortError" || signal.aborted) return;
+    }
+    options.hidden = !options.hidden;
+  };
+  byId("share-instagram").onclick = () => {
+    downloadFile(preview);
+    note.textContent = "Open Instagram and upload the downloaded PNG to your Story.";
+  };
+  byId("share-x").onclick = () => {
+    downloadFile(preview);
+    const text = "My Letterboxd Analytics · " + pages[index].title;
+    window.open("https://x.com/intent/post?text=" + encodeURIComponent(text), "_blank", "noopener,noreferrer");
+    note.textContent = "Attach the downloaded PNG to your post on X.";
+  };
+  archive.onclick = async () => {
+    try {
+      const zip = new JSZip();
+      for (const [i, page] of pages.entries()) {
+        busy("Saving " + (i + 1) + " / " + pages.length);
+        zip.file(page.filename, await pageFile(page));
+        signal.throwIfAborted();
+      }
+      const blob = await zip.generateAsync({type: "blob"});
       if (signal.aborted) return;
-      link.href = URL.createObjectURL(blob);
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-      ready("Saved");
+      const slug = group.value === "all" ? "all" : pages[0].slug;
+      downloadFile(new File([blob], "mla-" + slug + ".zip", {type: "application/zip"}));
+      ready();
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);
-      ready("Retry download");
+      ready();
+      note.textContent = "Could not save ZIP. Try again.";
     }
   };
   busy("Preparing…");
@@ -128,7 +178,7 @@ function imagePages(title, blocks, height) {
       const {films, mode} = block.posterData;
       if (!films.length) continue;
       if (mode === "gap") {
-        tiles.push(posterTile(films.slice(0, 5), block.querySelector("h2").textContent, 190, true));
+        tiles.push(posterTile(films.slice(0, 5), block.querySelector("h2").textContent, 180, true));
         continue;
       }
       const capacity = height > 600 ? 25 : 15;
@@ -163,13 +213,14 @@ function imagePages(title, blocks, height) {
   return pages;
 }
 
-async function renderImage(page, signal) {
+async function renderImage(page, signal, resolution) {
   signal.throwIfAborted();
   const canvas = node("canvas");
-  canvas.width = 2160;
-  canvas.height = Math.round(page.height * density);
+  canvas.width = 1080 * resolution;
+  const scale = canvas.width / pageWidth;
+  canvas.height = Math.round(page.height * scale);
   const ctx = canvas.getContext("2d");
-  ctx.scale(density, density);
+  ctx.scale(scale, scale);
   ctx.fillStyle = "#141d26";
   ctx.fillRect(0, 0, pageWidth, page.height);
   ctx.translate(inset, 0);
