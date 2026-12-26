@@ -47,4 +47,4 @@ Files live in `data/processed/`. Blank scalar fields indicate missing values. Li
 
 ## Dashboard snapshot
 
-`app/static/films.json` contains `films` and `diary`. Each film includes its title, year, rating, watched and watchlist flags, latest viewing date, match status and available TMDB metadata. The crowd score is on a five-star scale. Diary entries contain the viewing date, rewatch flag and a local film number when available.
+`app/static/films.json` contains `films` and `diary`. Each film includes its title, year, rating, watched and watchlist flags, latest viewing date, match status and available TMDB metadata. The web snapshot can contain a fallback `poster_path` even when `unmatched` is true. The crowd score is on a five-star scale. Diary entries contain the viewing date, rewatch flag and a local film number when available.

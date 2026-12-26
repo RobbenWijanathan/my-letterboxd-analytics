@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+POSTERS = json.loads((ROOT / "app/static/posters.json").read_text(encoding="utf-8"))
 URI = "Letterboxd URI"
 
 
@@ -28,7 +29,7 @@ def film_record(row: dict, cache: Path) -> dict:
     return {
         "title": row["Name"],
         "year": int(row["Year"]) if row["Year"] else None,
-        "poster_path": poster or None,
+        "poster_path": poster or POSTERS.get(f"{row['Name']} ({row['Year']})"),
         "genres": json.loads(row["genres"]),
         "directors": json.loads(row["directors"]),
         "cast": json.loads(row["cast"]),

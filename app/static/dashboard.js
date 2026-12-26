@@ -91,16 +91,24 @@ function stats(parent, items) {
   }
 }
 
+function retryPoster() {
+  this.onerror = () => this.remove();
+  this.src = this.src.replace("/w342/", "/w185/");
+}
+
 function poster(film, score, caption, item = node("figure")) {
   item.tabIndex = 0;
   const cover = node("div", null, "cover");
   const title = film.title + (film.year ? " (" + film.year + ")" : "");
-  cover.append(node("span", title));
+  const fallback = node("div");
+  fallback.append(node("span", film.title));
+  if (film.year) fallback.append(node("small", film.year));
+  cover.append(fallback);
   if (film.poster_path && /^\/[\w.-]+$/.test(film.poster_path)) {
     const img = node("img");
-    img.alt = title;
+    img.alt = "";
     img.loading = "lazy";
-    img.onerror = () => img.remove();
+    img.onerror = retryPoster;
     img.src = "https://image.tmdb.org/t/p/w342" + film.poster_path;
     cover.append(img);
   }
@@ -130,6 +138,8 @@ function rollPosters(strip, track, controls, update) {
     // A final viewport of repeated covers keeps the seam out of sight.
     for (const original of [...track.children].slice(0, 6)) {
       const copy = original.cloneNode(true);
+      const image = copy.querySelector("img");
+      if (image) image.onerror = retryPoster;
       copy.setAttribute("aria-hidden", "true");
       copy.tabIndex = -1;
       track.append(copy);
@@ -452,7 +462,7 @@ async function loadSnapshot() {
   renderMetadata(snapshot.films);
 }
 
-addDownloads();
+byId("images").onclick = openImages;
 if (!byId("file")) loadSnapshot().catch(() => {
   byId("status").textContent = "Could not load film data.";
 });

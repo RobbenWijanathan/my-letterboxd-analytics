@@ -1,258 +1,351 @@
-function addDownloads() {
-  for (const heading of document.querySelectorAll("#insights, #catalogue > .part")) {
-    const title = heading.textContent;
-    const button = byId("png-button").content.firstElementChild.cloneNode(true);
-    button.title = "Preview " + title + " PNG";
-    button.setAttribute("aria-label", button.title);
-    button.onclick = () => previewSection(heading.id || heading.parentElement.id, title);
-    heading.append(button);
-  }
+// Lay out at phone width and render directly to 2160px-wide PNGs.
+const pageWidth = 480;
+const inset = 20;
+const contentWidth = pageWidth - inset * 2;
+const density = 2160 / pageWidth;
+
+function imageGroups() {
+  const blocks = selector => [...document.querySelectorAll(selector)].filter(el => !el.closest("[hidden]"));
+  const groups = {
+    "Overview": [...blocks("#stats, #metadata > section:has(#comparison)"),
+                 ...blocks("#differences section, #metadata > section:has(#groups), #picks section")],
+    "Top Rated": blocks("#favorites section"),
+    "General Plots": blocks("#distributions section, #activity section"),
+    "Watch Calendar": blocks("#calendar section"),
+    "Scatter Plots": blocks("#scatters section"),
+    "Genre x Decade": blocks("#breakdown section:has(.heat)"),
+    "Genres and Decades": blocks("#breakdown section:not(:has(.heat))"),
+    "People": blocks("#leaders section:not([data-field=language])"),
+    "World": [...blocks("#geography section:has(.world)"),
+              ...blocks("#geography [data-field=countries], #leaders [data-field=language]")],
+  };
+  return Object.entries(groups).filter(([, items]) => items.length);
 }
 
-async function previewSection(id, title) {
+async function openImages() {
   const dialog = byId("png-preview");
-  const status = dialog.querySelector("p");
+  const format = byId("image-format");
+  const group = byId("image-group");
+  const status = byId("page-number");
   const image = dialog.querySelector("img");
-  const link = dialog.querySelector("a");
+  const save = byId("save-images");
+  const prev = byId("previous-page");
+  const next = byId("next-page");
+  const groups = imageGroups();
+  group.replaceChildren(...groups.map(([title]) => new Option(title, title)));
+  group.add(new Option("All groups · ZIP", "all"));
+  let pages, index, preview;
   const controller = new AbortController();
-  byId("preview-title").textContent = title + " preview";
-  status.textContent = "Preparing image…";
-  dialog.querySelector("button").onclick = () => dialog.close();
-  image.onclick = () => image.classList.toggle("zoom");
+  const signal = controller.signal;
+
+  function busy(message) {
+    status.textContent = message;
+    for (const el of [format, group, prev, next, save]) el.disabled = true;
+  }
+  function ready(message) {
+    status.textContent = message;
+    format.disabled = group.disabled = false;
+    prev.disabled = index === 0;
+    next.disabled = index === pages.length - 1;
+    save.disabled = !preview;
+    save.textContent = group.value === "all" || pages.length > 1 ? "Download ZIP" : "Download PNG";
+  }
+  async function show(i) {
+    index = i;
+    busy("Preparing…");
+    image.hidden = true;
+    preview = null;
+    if (image.src) URL.revokeObjectURL(image.src);
+    try {
+      const page = pages[index];
+      const blob = await renderImage(page, signal);
+      if (signal.aborted) return;
+      preview = blob;
+      image.src = URL.createObjectURL(blob);
+      image.alt = page.title;
+      image.hidden = false;
+      ready((index + 1) + " / " + pages.length);
+    } catch (error) {
+      if (signal.aborted) return;
+      console.error(error);
+      ready("Preview failed");
+    }
+  }
+  function layout() {
+    const height = Number(format.value) * 2 / density;
+    pages = groups.filter(([name]) => group.value === "all" || group.value === name)
+                  .flatMap(([name, blocks]) => imagePages(name, blocks, height));
+    show(0);
+  }
+  prev.onclick = () => show(index - 1);
+  next.onclick = () => show(index + 1);
+  format.onchange = group.onchange = layout;
+  byId("close-preview").onclick = () => dialog.close();
   dialog.onclose = () => {
     controller.abort();
-    URL.revokeObjectURL(link.href);
-    image.hidden = link.hidden = true;
-    image.classList.remove("zoom");
+    URL.revokeObjectURL(image.src);
     image.removeAttribute("src");
-    link.removeAttribute("href");
+    image.hidden = true;
   };
+  save.onclick = async () => {
+    try {
+      const link = node("a");
+      let blob = preview;
+      link.download = pages[index].filename;
+      if (group.value === "all" || pages.length > 1) {
+        const zip = new JSZip();
+        for (const [i, page] of pages.entries()) {
+          busy("Saving " + (i + 1) + " / " + pages.length);
+          zip.file(page.filename, i === index ? preview : await renderImage(page, signal));
+          signal.throwIfAborted();
+        }
+        blob = await zip.generateAsync({type: "blob"});
+        link.download = "mla-" + (group.value === "all" ? "all" : pages[0].slug) + ".zip";
+      }
+      if (signal.aborted) return;
+      link.href = URL.createObjectURL(blob);
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      ready("Saved");
+    } catch (error) {
+      if (signal.aborted) return;
+      console.error(error);
+      ready("Retry download");
+    }
+  };
+  busy("Preparing…");
   dialog.showModal();
-  try {
-    await document.fonts.ready;
-    if (id === "insights") await mapReady;
-    const canvas = await renderSection(id, title, controller.signal);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-    canvas.width = 0;
-    if (controller.signal.aborted) return;
-    if (!blob) throw new Error("PNG encoding failed");
-    link.download = "mla-" + title.toLowerCase().replaceAll(" ", "-") + ".png";
-    image.alt = title;
-    image.src = link.href = URL.createObjectURL(blob);
-    await image.decode();
-    if (controller.signal.aborted) return;
-    status.textContent = "";
-    image.hidden = link.hidden = false;
-    image.parentElement.scrollTo(0, 0);
-  } catch (error) {
-    if (controller.signal.aborted) return;
-    console.error(error);
-    status.textContent = "Image unavailable. Close and try again.";
-  }
+  await document.fonts.ready;
+  await mapReady;
+  if (!signal.aborted) layout();
 }
 
-function sectionBlocks(id) {
-  if (id === "catalogue") return [byId(id)];
-  const blocks = [byId("stats")];
-  for (let group = byId("stats").nextElementSibling; group.id !== "catalogue"; group = group.nextElementSibling) {
-    if (!group.hidden) blocks.push(...group.querySelectorAll("section, details"));
-  }
-  return blocks;
-}
-
-async function renderSection(id, title, signal) {
-  // Measure first so the final image has room for every row, even off screen.
-  const tiles = sectionBlocks(id).map(block => {
-    const name = block.querySelector("h2")?.textContent || title;
-    return block.posterData ? posterTile(block.posterData, name, signal) : contentTile(block);
-  });
-  const width = id === "catalogue" ? tiles[0].width : 1164;
-  let y = 106;
-  let rowHeight = 0;
-  for (const tile of tiles) {
-    const wide = tile.wide || id !== "insights";
-    if (wide && rowHeight) {
-      y += rowHeight;
-      rowHeight = 0;
-    }
-    tile.x = rowHeight ? width / 2 : 0;
-    tile.y = y;
-    tile.scale = (wide ? width : width / 2) / tile.width;
-    const height = tile.height * tile.scale;
-    if (wide || rowHeight) {
-      y += Math.max(height, rowHeight);
-      rowHeight = 0;
+function imagePages(title, blocks, height) {
+  const limit = height - 106;
+  const tiles = [];
+  for (const block of blocks) {
+    if (block.posterData) {
+      const {films, mode} = block.posterData;
+      if (!films.length) continue;
+      if (mode === "gap") {
+        tiles.push(posterTile(films.slice(0, 5), block.querySelector("h2").textContent, 190, true));
+        continue;
+      }
+      const capacity = height > 600 ? 25 : 15;
+      const perPage = Math.ceil(films.length / Math.ceil(films.length / capacity));
+      for (let i = 0; i < films.length; i += perPage) {
+        const batch = films.slice(i, i + perPage);
+        tiles.push(posterTile(batch, (i + 1) + "–" + (i + batch.length) + " of " + films.length + " rated films", limit));
+      }
+    } else if (block.querySelector("canvas")) {
+      tiles.push(chartTile(block, height > 600 ? 320 : 226));
     } else {
-      rowHeight = height;
+      tiles.push(...contentTiles(block, limit));
     }
   }
-  const height = Math.ceil(y + rowHeight);
-  const canvas = node("canvas");
-  let scale = width * height <= 1800000 ? 3 : 2;
-  canvas.width = width * scale;
-  canvas.height = height * scale;
-  let ctx = canvas.getContext("2d");
-  // Some mobile browsers silently reject large canvases. Check before loading posters.
-  if (canvas.width * canvas.height > 16000000) {
-    ctx?.fillRect(0, 0, 1, 1);
-    if (!ctx?.getImageData(0, 0, 1, 1)?.data[3]) {
-      scale = Math.sqrt(15500000 / (width * height));
-      canvas.width = Math.ceil(width * scale);
-      canvas.height = Math.ceil(height * scale);
-      ctx = canvas.getContext("2d");
-    }
-  }
-  ctx.scale(scale, scale);
-  ctx.fillStyle = "#141d26";
-  ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = green;
-  ctx.font = "900 30px Arial";
-  ctx.fillText("MLA", 32, 52);
-  ctx.fillStyle = "#edf3f7";
-  ctx.font = "18px Arial";
-  ctx.fillText("My Letterboxd Analytics", 111, 50);
-  ctx.font = "bold 26px Arial";
-  ctx.fillText(title, 32, 95);
+  const pages = [];
+  let page;
   for (const tile of tiles) {
+    if (!page || page.used + tile.height + 20 > limit) {
+      page = {title, height, tiles: [], used: 0};
+      pages.push(page);
+    }
+    if (page.tiles.length) page.used += 20;
+    page.tiles.push(tile);
+    page.used += tile.height;
+  }
+  const slug = title.toLowerCase().replaceAll(" ", "-");
+  pages.forEach((page, i) => {
+    page.slug = slug;
+    page.number = (i + 1) + "/" + pages.length;
+    page.filename = "mla-" + slug + (pages.length > 1 ? "-" + String(i + 1).padStart(2, "0") : "") + ".png";
+  });
+  return pages;
+}
+
+async function renderImage(page, signal) {
+  signal.throwIfAborted();
+  const canvas = node("canvas");
+  canvas.width = 2160;
+  canvas.height = Math.round(page.height * density);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(density, density);
+  ctx.fillStyle = "#141d26";
+  ctx.fillRect(0, 0, pageWidth, page.height);
+  ctx.translate(inset, 0);
+  ctx.fillStyle = green;
+  ctx.font = "900 20px Arial";
+  ctx.fillText("MLA", 0, 32);
+  ctx.font = "14px Arial";
+  ctx.fillStyle = "#b1c1d0";
+  ctx.fillText("My Letterboxd Analytics", 54, 31);
+  ctx.textAlign = "right";
+  ctx.fillText(page.number, contentWidth, 31);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#edf3f7";
+  ctx.font = "bold 27px Arial";
+  ctx.fillText(page.title, 0, 66);
+  const extra = (page.height - 106 - page.used) / page.tiles.length;
+  let y = 86;
+  for (const tile of page.tiles) {
     signal.throwIfAborted();
     ctx.save();
-    ctx.translate(tile.x, tile.y);
-    ctx.scale(tile.scale, tile.scale);
-    await tile.draw(ctx);
+    ctx.translate(0, y);
+    await tile.draw(ctx, extra);
     ctx.restore();
+    y += tile.height + 20 + extra;
   }
-  return canvas;
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+  canvas.width = 0;
+  if (!blob) throw new Error("PNG encoding failed");
+  return blob;
 }
 
-function drawChart(ctx, chart, width, height) {
-  const canvas = node("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const copy = new Chart(canvas, {
-    type: chart.config.type,
-    data: {labels: chart.data.labels, datasets: chart.data.datasets.map(data => ({...data}))},
-    options: {
-      ...chart.config.options, responsive: false, animation: false, events: [],
-      devicePixelRatio: 3, plugins: {legend: {display: false}, tooltip: {enabled: false}},
-    },
-  });
-  ctx.drawImage(canvas, 32, 84, width, height);
-  copy.destroy();
+function chartTile(block, height) {
+  const source = Chart.getChart(block.querySelector("canvas"));
+  const title = block.querySelector("h2").textContent;
+  const count = block.querySelector("small").textContent;
+  return {height, draw(ctx, extra) {
+    ctx.font = "bold 16px Arial";
+    ctx.fillText(title, 0, 16);
+    ctx.textAlign = "right";
+    ctx.font = "14px Arial";
+    ctx.fillStyle = "#a4b6c6";
+    ctx.fillText(count, contentWidth, 16);
+    const canvas = node("canvas");
+    canvas.width = contentWidth;
+    canvas.height = Math.floor(height + extra - 28);
+    const scales = {};
+    for (const [key, axis] of Object.entries(source.config.options.scales)) {
+      scales[key] = {...axis, ticks: {...axis.ticks, font: {size: 13}},
+                     title: {...axis.title, font: {size: 13}}};
+      if (key === "x") scales[key].ticks.maxTicksLimit = 6;
+      if (key === "r") scales[key].pointLabels = {...axis.pointLabels, font: {size: 13}};
+    }
+    const chart = new Chart(canvas, {
+      type: source.config.type,
+      data: {labels: source.data.labels, datasets: source.data.datasets.map(d => ({...d}))},
+      options: {scales, responsive: false, maintainAspectRatio: false, animation: false,
+                events: [], devicePixelRatio: density, plugins: {legend: {display: false}}},
+    });
+    ctx.drawImage(canvas, 0, 28, contentWidth, canvas.height / density);
+    chart.destroy();
+    canvas.width = 0;
+  }};
 }
 
-function contentTile(source) {
-  const canvas = source.querySelector("canvas");
-  const chart = canvas && Chart.getChart(canvas);
+// Keep the current filters as text and lay out tables at the export width.
+function contentTiles(source, limit) {
   const copy = source.cloneNode(true);
-  copy.querySelectorAll("button, .map-detail, .plot, #differences").forEach(el => el.remove());
-  for (const select of copy.querySelectorAll("select")) {
-    const original = source.querySelector("select");
-    select.replaceWith(node("small", original.selectedOptions[0].text));
-  }
-  for (const value of copy.querySelectorAll("[data-value] b")) {
-    value.textContent = value.parentElement.dataset.value;
-  }
-  copy.querySelectorAll(".reveal").forEach(el => el.classList.remove("reveal", "visible"));
+  copy.querySelectorAll("button, .map-detail, #differences, .controls").forEach(el => el.remove());
+  const select = copy.querySelector("select");
+  if (select) select.replaceWith(node("small", source.querySelector("select").selectedOptions[0].text));
+  for (const b of copy.querySelectorAll("[data-value] b")) b.textContent = b.parentElement.dataset.value;
   copy.classList.remove("reveal", "visible");
-  if (copy.matches("details")) copy.open = true;
-  const frame = node("div", null, "png-frame");
-  frame.append(copy);
+  const period = copy.querySelector("[data-period]");
+  if (period) {
+    copy.querySelector("h2").textContent = period.dataset.period;
+    copy.querySelector(".heading").append(node("small", source.querySelector("small").textContent));
+  }
+  const heat = copy.querySelector(".heat");
+  if (!heat) return splitRows(copy, limit);
+  // Split wide grids into day/decade bands, repeating the row labels.
+  const count = heat.rows[0].cells.length - 1;
+  const size = period ? 16 : 7;
+  const tiles = [];
+  for (let start = 1; start <= count; start += size) {
+    const band = copy.cloneNode(true);
+    for (const row of band.querySelectorAll("tr")) {
+      for (const cell of [...row.cells].slice(1).reverse()) {
+        if (cell.cellIndex < start || cell.cellIndex >= start + size) cell.remove();
+      }
+    }
+    tiles.push(...splitRows(band, limit));
+  }
+  return tiles;
+}
 
-  // Use the local stylesheet for both measurement and browser SVG rasterization.
-  const css = [...document.querySelector('link[href="/static/style.css"]').sheet.cssRules]
-    .filter(rule => !(rule instanceof CSSMediaRule)).map(rule => rule.cssText).join("\n");
-  const style = node("style", css);
+function splitRows(block, limit) {
+  const tile = measureTile(block);
+  if (tile.height <= limit) return [tile];
+  const selector = block.querySelector("tbody") ? "tbody tr" : ".box-row[title]";
+  const count = block.querySelectorAll(selector).length;
+  if (count < 2) return [tile];
+  const second = block.cloneNode(true);
+  const mid = Math.ceil(count / 2);
+  [...block.querySelectorAll(selector)].slice(mid).forEach(row => row.remove());
+  [...second.querySelectorAll(selector)].slice(0, mid).forEach(row => row.remove());
+  return [...splitRows(block, limit), ...splitRows(second, limit)];
+}
+
+function measureTile(block) {
+  const frame = node("div", null, "png-frame");
+  frame.append(block);
+  const style = node("style", [...document.querySelector('link[href="/static/style.css"]').sheet.cssRules]
+    .filter(rule => !(rule instanceof CSSMediaRule)).map(rule => rule.cssText).join("\n"));
   const host = node("div");
   host.style.cssText = "position:fixed;left:-20000px;top:0;pointer-events:none";
-  const shadow = host.attachShadow({mode: "open"});
-  shadow.append(style, frame);
+  host.attachShadow({mode: "open"}).append(style, frame);
+  frame.style.width = contentWidth + "px";
   document.body.append(host);
-  const wide = source.id === "stats" || copy.matches("details") || !!copy.querySelector(".matrix");
-  let width, height;
-  try {
-    frame.style.width = (wide ? 1100 : 650) + "px";
-    const list = copy.querySelector("ul");
-    if (list && list.children.length > 200) {
-      frame.style.width = "1600px";
-      list.style.columns = 8;
-      for (let size = 13; size >= 5 && frame.offsetHeight > 2200; size--) {
-        list.style.fontSize = size + "px";
-        list.style.columns = Math.floor(108 / size);
-      }
-    }
-    frame.style.width = Math.max(frame.offsetWidth, frame.scrollWidth) + "px";
-    width = frame.offsetWidth;
-    height = frame.offsetHeight;
-  } finally {
-    host.remove();
-  }
+  const width = frame.scrollWidth;
+  const height = frame.scrollHeight;
+  host.remove();
   frame.prepend(style);
   const xml = new XMLSerializer().serializeToString(frame);
-  const scale = width * height > 1600000 ? 2 : 3;
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width * scale +
-    '" height="' + height * scale + '" viewBox="0 0 ' + width + ' ' + height +
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width * density +
+    '" height="' + height * density + '" viewBox="0 0 ' + width + ' ' + height +
     '"><foreignObject width="100%" height="100%">' + xml + '</foreignObject></svg>';
-  const chartHeight = chart?.config.type === "radar" ? 480 : 350;
-  return {
-    wide, width: width + 64, height: chart ? 116 + chartHeight : height + 64,
-    async draw(ctx) {
-      const image = new Image();
-      image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-      await image.decode();
-      ctx.drawImage(image, 32, 32, width, height);
-      if (chart) drawChart(ctx, chart, width, chartHeight);
-    },
-  };
+  const drawn = Math.ceil(height * contentWidth / width);
+  return {height: drawn, async draw(ctx, extra) {
+    const image = new Image();
+    image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    await image.decode();
+    ctx.drawImage(image, 0, extra / 3, contentWidth, drawn);
+  }};
 }
 
-function posterTile({films, mode}, title, signal) {
-  // Lay out every film, including covers outside the lazy-loaded viewport.
-  const columns = Math.max(6, Math.ceil(Math.sqrt(films.length * 1.5)));
-  const rows = Math.ceil(films.length / columns);
-  // Keep large grids within the 16 megapixel canvas limit on mobile browsers.
-  const cell = Math.min(124, Math.floor((mode === "catalogue" ? 1680 : 1100) / columns));
-  const rowHeight = Math.ceil(cell * 1.5) + Math.min(18, Math.floor(cell / 4));
-  const width = 64 + columns * cell;
-  const height = 104 + rows * rowHeight;
-  return {width, height, wide: true, draw: drawGrid};
-
-  async function drawGrid(ctx) {
-    ctx.fillStyle = "#edf3f7";
-    ctx.font = "bold 16px Arial";
-    ctx.fillText((mode === "catalogue" ? "" : title.toUpperCase() + "   ·   ") + films.length + " films", 32, 50);
-    const coverWidth = Math.floor(cell * 0.92);
-    const coverHeight = Math.round(coverWidth * 1.5);
-    ctx.textAlign = "center";
-    ctx.font = Math.min(14, cell / 6) + "px Arial";
-
-    async function draw(film, index) {
-      const x = 32 + (index % columns) * cell + (cell - coverWidth) / 2;
-      const y = 76 + Math.floor(index / columns) * rowHeight;
-      const center = x + coverWidth / 2;
-      ctx.fillStyle = "#22303e";
-      ctx.fillRect(x, y, coverWidth, coverHeight);
-      ctx.fillStyle = "#edf3f7";
-      ctx.fillText(film.title, center, y + coverHeight / 2, coverWidth - 6);
-      if (/^\/[\w.-]+$/.test(film.poster_path)) {
-        const image = new Image();
-        image.crossOrigin = "anonymous";
-        // Keep CORS requests separate from ordinary posters in the browser cache.
-        image.src = "https://image.tmdb.org/t/p/w342" + film.poster_path + "?mla=png";
-        try {
-          await image.decode();
-          ctx.drawImage(image, x, y, coverWidth, coverHeight);
-        } catch {
-          // Keep the title for missing or inaccessible artwork.
+function posterTile(films, label, height, gap = false) {
+  return {height, async draw(ctx) {
+    ctx.font = "15px Arial";
+    ctx.fillText(label, 0, 16);
+    const columns = gap ? 5 : films.length <= 6 ? 3 : films.length <= 12 && height > 600 ? 4 : 5;
+    const step = (contentWidth + 8) / columns;
+    const width = step - 8;
+    const rows = Math.ceil(films.length / columns);
+    const pitch = Math.min((height - 32) / rows, width * 1.5 + 36);
+    for (let row = 0; row < rows; row++) {
+      const batch = films.slice(row * columns, (row + 1) * columns);
+      await Promise.all(batch.map(async (film, i) => {
+        const x = i * step;
+        const y = 32 + row * pitch;
+        const h = Math.min(width * 1.5, pitch - 24);
+        ctx.fillStyle = "#22303e";
+        ctx.fillRect(x, y, width, h);
+        ctx.textAlign = "center";
+        const center = x + width / 2;
+        ctx.fillStyle = "#edf3f7";
+        ctx.font = "13px Arial";
+        ctx.fillText(film.title, center, y + h / 2, width - 6);
+        if (film.year) ctx.fillText(film.year, center, y + h / 2 + 17);
+        ctx.fillStyle = green;
+        ctx.font = "bold 14px Arial";
+        const score = gap ? signed(film.rating - film.crowd) : film.rating;
+        ctx.fillText(score + " ★", center, y + h + 17);
+        if (!/^\/[\w.-]+$/.test(film.poster_path)) return;
+        for (const size of ["w500", "w342"]) {
+          const image = new Image();
+          image.crossOrigin = "anonymous";
+          image.src = "https://image.tmdb.org/t/p/" + size + film.poster_path + "?mla=png";
+          try {
+            await image.decode();
+            ctx.drawImage(image, x, y, width, h);
+            break;
+          } catch {
+            // Leave the title and year if the CDN has no usable artwork.
+          }
         }
-      }
-      let caption = film.rating == null ? "Unrated" : film.rating + " ★";
-      if (mode === "gap") caption = signed(film.rating - film.crowd) + " ★";
-      ctx.fillStyle = "#54da99";
-      ctx.fillText(caption, center, y + coverHeight + Math.min(16, cell / 5), coverWidth);
+      }));
     }
-    for (let i = 0; i < films.length; i += 8) {
-      signal.throwIfAborted();
-      await Promise.all(films.slice(i, i + 8).map((film, index) => draw(film, i + index)));
-    }
-  }
+  }};
 }

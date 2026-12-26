@@ -1,11 +1,16 @@
 """Look up public movie metadata without storing a visitor's export."""
 
+import json
 import os
 from functools import lru_cache
+from pathlib import Path
 
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+
+
+POSTERS = json.loads((Path(__file__).parent / "static/posters.json").read_text(encoding="utf-8"))
 
 
 def get(path: str, **params) -> dict:
@@ -23,21 +28,35 @@ def get(path: str, **params) -> dict:
 
 @lru_cache(maxsize=4096)
 def lookup(title: str, year: int) -> dict:
+    # Artwork alone never resolves an ambiguous metadata match.
+    missing = {"unmatched": True}
+    poster = POSTERS.get(f"{title} ({year})")
+    if poster:
+        missing["poster_path"] = poster
     for years in [[year], [year - 1, year + 1]]:
         ids = set()
         for candidate in years:
             page = get("search/movie", query=title, year=candidate)
+            if candidate == year and not poster:
+                exact = [m for m in page["results"]
+                         if m["title"].casefold() == title.casefold()
+                         and (m.get("release_date") or "")[:4] == str(year)]
+                if len(exact) == 1 and exact[0].get("poster_path"):
+                    missing["poster_path"] = exact[0]["poster_path"]
             if page["total_pages"] > 1:
-                return {"unmatched": True}
+                return missing
             for movie in page["results"]:
                 names = [movie["title"].casefold(), movie["original_title"].casefold()]
                 if title.casefold() in names:
                     ids.add(movie["id"])
         if len(ids) > 1:
-            return {"unmatched": True}
+            return missing
         if ids:
-            return details(ids.pop())
-    return {"unmatched": True}
+            film = details(ids.pop())
+            if not film.get("poster_path") and missing.get("poster_path"):
+                return {**film, "poster_path": missing["poster_path"]}
+            return film
+    return missing
 
 
 @lru_cache(maxsize=4096)
