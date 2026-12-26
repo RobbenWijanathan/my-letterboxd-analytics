@@ -12,7 +12,7 @@ The notebook reads the following columns from `data/raw/`. All five files includ
 | watched.csv | — | Optional watched catalogue |
 | likes/films.csv | — | Optional liked catalogue |
 
-`data/overrides.csv` contains letterboxd_uri (exact film link) and tmdb_id (positive TMDB movie ID or TV for a confirmed series).
+Use one row per film link in `data/overrides.csv` with columns `letterboxd_uri,tmdb_id,media_type`. The ID is a positive integer and the type is `movie` or `tv`.
 
 ## Processed files
 
@@ -24,22 +24,22 @@ Files live in `data/processed/`. Blank scalar fields indicate missing values. Li
 | ratings.csv | One rated film, with all film fields plus Date, Rating and gap (Rating minus vote_average divided by two). |
 | watchlist.csv | One watchlist film with all film fields. |
 | diary.csv | One distinct diary event with the raw diary columns. Rewatch becomes a boolean. |
-| unmatched.csv | Name, Year, Letterboxd URI, blank tmdb_id and reason for review. |
+| unmatched.csv | Name, Year, Letterboxd URI, blank tmdb_id and media_type and reason for review. |
 
 ## Film fields
 
 | Column | Meaning |
 | --- | --- |
 | Name, Year, Letterboxd URI | Letterboxd title, release year and stable film link |
-| tmdb_id, reason | Movie ID and review reason, blank reason for a match |
+| media_type, tmdb_id, reason | Movie or TV type, numeric ID within that type and review reason, blank reason for a match |
 | poster_path | TMDB image path for the film poster, when available |
-| genres, countries | Lists of genres and production countries |
+| genres, countries, countryCodes | Genres, production countries and corresponding ISO country codes |
 | language | Original language code |
-| directors, cast | Director names and up to five billed actors |
+| directors, cast | Movie directors or TV creators and up to five billed actors |
 | writers, composers | Writing department and original score credits |
 | keywords | TMDB keyword names |
-| runtime | Positive running time in minutes |
-| release_date | TMDB release date |
+| runtime | Positive movie runtime in minutes, blank for TV |
+| release_date | TMDB release date or TV first air date |
 | popularity | TMDB popularity score at retrieval |
 | vote_average, vote_count | TMDB score out of ten and number of votes |
 | decade | First year of the Letterboxd release decade |
@@ -47,4 +47,4 @@ Files live in `data/processed/`. Blank scalar fields indicate missing values. Li
 
 ## Dashboard snapshot
 
-`app/static/films.json` contains `films` and `diary`. Each film includes its title, year, rating, watched and watchlist flags, latest viewing date, match status and available TMDB metadata. The web snapshot can contain a fallback `poster_path` even when `unmatched` is true. The crowd score is on a five-star scale. Diary entries contain the viewing date, rewatch flag and a local film number when available.
+`app/static/films.json` contains `films` and `diary`. Each film includes its title, year, rating, watched and watchlist flags, latest viewing date, match status and available TMDB metadata. Only matched records supply `poster_path`. The crowd score is on a five-star scale. Diary entries contain the viewing date, rewatch flag and a local film number when available.

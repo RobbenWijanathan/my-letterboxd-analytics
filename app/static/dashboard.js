@@ -448,7 +448,10 @@ function renderMetadata(films) {
   list.querySelector("summary").textContent = "Unmatched films (" + missed.length + ")";
   const items = list.querySelector("ul");
   items.replaceChildren();
-  for (const film of missed) items.append(node("li", film.title + " · " + (film.year || "—")));
+  for (const film of missed) {
+    const reason = film.reason || "Missing year";
+    items.append(node("li", `${film.title} (${film.year || "?"}) - ${reason}`));
+  }
 }
 
 async function loadSnapshot() {

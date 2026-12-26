@@ -1,16 +1,14 @@
-"""Look up public movie metadata without storing a visitor's export."""
+"""Shared TMDB matching and metadata for the notebook, snapshot and uploads."""
 
-import json
 import os
+import re
+import unicodedata
+from difflib import SequenceMatcher
 from functools import lru_cache
-from pathlib import Path
 
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
-
-
-POSTERS = json.loads((Path(__file__).parent / "static/posters.json").read_text(encoding="utf-8"))
 
 
 def get(path: str, **params) -> dict:
@@ -26,53 +24,154 @@ def get(path: str, **params) -> dict:
         return response.json()
 
 
+def normalize(title: str) -> str:
+    text = unicodedata.normalize("NFKD", title.casefold().replace("&", " and "))
+    text = "".join(c for c in text if not unicodedata.combining(c) and c not in "'’")
+    return re.sub(r"[\W_]+", " ", text).strip()
+
+
+def similarity(query: str, titles: list[str]) -> float:
+    best = 0.0
+    for title in titles:
+        name = normalize(title or "")
+        if query == name:
+            return 1.0
+        if len(query) >= 6 and len(name) >= 6:
+            best = max(best, SequenceMatcher(None, query, name, autojunk=False).ratio())
+    return best
+
+
+def search(title: str, year: int, kind: str) -> tuple[int | None, str]:
+    """Compare distinct IDs within one media type. Never rank a missing date."""
+    query = normalize(title)
+    field = "title" if kind == "movie" else "name"
+    date = "release_date" if kind == "movie" else "first_air_date"
+    year_filter = "year" if kind == "movie" else "first_air_date_year"
+    candidates = {}
+
+    def collect(target: int) -> None:
+        for page in range(1, 4):
+            result = get(f"search/{kind}", query=title, page=page, **{year_filter: target})
+            for item in result["results"]:
+                ident = item["id"]
+                released = (item.get(date) or "")[:4]
+                if ident in candidates or not released.isdecimal():
+                    continue
+                distance = abs(int(released) - year)
+                if distance > 1:
+                    continue
+                score = similarity(query, [item.get(field), item.get("original_" + field)])
+                candidates[ident] = [score, distance, item.get("vote_count") or 0]
+            if page >= result["total_pages"]:
+                break
+
+    collect(year)
+    if not any(score == 1 and diff == 0 for score, diff, _ in candidates.values()):
+        collect(year - 1)
+        collect(year + 1)
+
+    # Search results omit aliases. Bound extra requests to the closest titles.
+    if not any(score == 1 and diff == 0 for score, diff, _ in candidates.values()):
+        shortlist = sorted(candidates, key=lambda i: (-candidates[i][0], candidates[i][1]))
+        for ident in shortlist[:3]:
+            if candidates[ident][0] == 1:
+                continue
+            aliases = get(f"{kind}/{ident}/alternative_titles")
+            names = [a["title"] for a in aliases.get("titles", aliases.get("results", []))]
+            candidates[ident][0] = max(candidates[ident][0], similarity(query, names))
+
+    # A festival premiere can precede the main release (Letterboxd's year).
+    exact = [i for i, (score, _, _) in candidates.items() if score == 1]
+    if kind == "movie" and len(exact) > 1:
+        nearby = [i for i in exact if candidates[i][1] == 1]
+        for ident in nearby[:3]:
+            dates = get(f"movie/{ident}/release_dates")
+            if any(event["type"] == 1 and event["release_date"][:4] == str(year)
+                   for region in dates["results"] for event in region["release_dates"]):
+                candidates[ident][1] = 0
+
+    ranked = sorted(candidates, key=lambda i: (-candidates[i][0], candidates[i][1], -candidates[i][2]))
+    if not ranked or candidates[ranked[0]][0] < 0.94:
+        return None, f"no confident {kind} title within one year"
+    best = ranked[0]
+    score, distance, votes = candidates[best]
+    for other in ranked[1:]:
+        runner, delta, count = candidates[other]
+        if score == runner:
+            if distance < delta:
+                continue
+            # Only a decisive vote lead may separate identical title/year scores.
+            if score == 1 and votes >= 100 and votes >= 5 * max(1, count):
+                continue
+            return None, f"ambiguous {kind} IDs {best} and {other}"
+        if score - runner < 0.04:
+            return None, f"similar {kind} titles {best} and {other}"
+    return best, ""
+
+
+def match(title: str, year: int | None) -> dict:
+    if not year or not normalize(title):
+        return {"id": None, "media_type": None, "reason": "missing title or year"}
+    reasons = []
+    for kind in ("movie", "tv"):
+        ident, reason = search(title, year, kind)
+        if ident:
+            return {"id": ident, "media_type": kind, "reason": ""}
+        reasons.append(reason)
+    return {"id": None, "media_type": None, "reason": "; ".join(reasons)}
+
+
+def names(items: list[dict]) -> list[str]:
+    return list(dict.fromkeys(person["name"] for person in items))
+
+
+def metadata(kind: str | None, item: dict) -> dict:
+    runtime = item.get("runtime") or 0
+    credits = item.get("credits", {})
+    crew = credits.get("crew", [])
+    countries = item.get("production_countries", [])
+    directors = [p for p in crew if p.get("job") == "Director"]
+    keywords = item.get("keywords", {})
+    return {
+        "genres": names(item.get("genres", [])),
+        "countries": names(countries),
+        "countryCodes": [c.get("iso_3166_1") for c in countries],
+        "language": item.get("original_language"),
+        "directors": names(item.get("created_by", []) if kind == "tv" else directors),
+        "cast": names(credits.get("cast", [])[:5]),
+        "writers": names([p for p in crew if p.get("department") == "Writing"]),
+        "composers": names([p for p in crew if p.get("job") == "Original Music Composer"]),
+        "keywords": names(keywords.get("keywords", keywords.get("results", []))),
+        "runtime": runtime if kind == "movie" and runtime > 0 else None,
+        "poster_path": item.get("poster_path"),
+        "release_date": item.get("first_air_date" if kind == "tv" else "release_date"),
+        "popularity": item.get("popularity"),
+        "vote_average": item.get("vote_average") if item.get("vote_count") else None,
+        "vote_count": item.get("vote_count"),
+    }
+
+
+def web_fields(kind: str | None, ident: int | None, info: dict) -> dict:
+    keys = ("poster_path", "genres", "countries", "countryCodes", "language",
+            "directors", "cast", "popularity")
+    return {
+        **{key: info[key] for key in keys},
+        "media_type": kind,
+        "tmdb_id": ident,
+        "unmatched": ident is None,
+        "runtime": info["runtime"] if kind == "movie" else None,
+        "crowd": info["vote_average"] / 2 if info["vote_average"] is not None else None,
+    }
+
+
+@lru_cache(maxsize=128)
+def details(kind: str, ident: int) -> dict:
+    return get(f"{kind}/{ident}", append_to_response="credits,keywords")
+
+
 @lru_cache(maxsize=4096)
 def lookup(title: str, year: int) -> dict:
-    # Artwork alone never resolves an ambiguous metadata match.
-    missing = {"unmatched": True}
-    poster = POSTERS.get(f"{title} ({year})")
-    if poster:
-        missing["poster_path"] = poster
-    for years in [[year], [year - 1, year + 1]]:
-        ids = set()
-        for candidate in years:
-            page = get("search/movie", query=title, year=candidate)
-            if candidate == year and not poster:
-                exact = [m for m in page["results"]
-                         if m["title"].casefold() == title.casefold()
-                         and (m.get("release_date") or "")[:4] == str(year)]
-                if len(exact) == 1 and exact[0].get("poster_path"):
-                    missing["poster_path"] = exact[0]["poster_path"]
-            if page["total_pages"] > 1:
-                return missing
-            for movie in page["results"]:
-                names = [movie["title"].casefold(), movie["original_title"].casefold()]
-                if title.casefold() in names:
-                    ids.add(movie["id"])
-        if len(ids) > 1:
-            return missing
-        if ids:
-            film = details(ids.pop())
-            if not film.get("poster_path") and missing.get("poster_path"):
-                return {**film, "poster_path": missing["poster_path"]}
-            return film
-    return missing
-
-
-@lru_cache(maxsize=4096)
-def details(movie_id: int) -> dict:
-    movie = get(f"movie/{movie_id}", append_to_response="credits")
-    credits = movie["credits"]
-    return {
-        "unmatched": False,
-        "poster_path": movie.get("poster_path"),
-        "genres": [item["name"] for item in movie["genres"]],
-        "countries": [item["name"] for item in movie["production_countries"]],
-        "countryCodes": [item.get("iso_3166_1") for item in movie["production_countries"]],
-        "language": movie.get("original_language"),
-        "runtime": movie.get("runtime") or None,
-        "popularity": movie.get("popularity"),
-        "directors": [person["name"] for person in credits["crew"] if person["job"] == "Director"],
-        "cast": [person["name"] for person in credits["cast"][:5]],
-        "crowd": movie["vote_average"] / 2 if movie.get("vote_count") else None,
-    }
+    result = match(title, year)
+    kind, ident = result["media_type"], result["id"]
+    item = details(kind, ident) if ident else {}
+    return {**web_fields(kind, ident, metadata(kind, item)), "reason": result["reason"]}
