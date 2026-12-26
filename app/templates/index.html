@@ -68,21 +68,31 @@
   {% endif %}
   <div id="status" role="status"></div>
   <dialog id="png-preview" aria-labelledby="preview-title">
-    <div class="heading"><h2 id="preview-title">Download images</h2><button id="close-preview">Close</button></div>
+    <div class="heading"><h2 id="preview-title">Image preview</h2><button id="close-preview">Close</button></div>
     <div class="image-options">
-      <label>Format<select id="image-format">
-        <option value="1350">Instagram Post · 1080 × 1350</option>
-        <option value="1920">Story · 1080 × 1920</option>
-      </select></label>
       <label>Group<select id="image-group"></select></label>
+      <label>Format<select id="image-format">
+        <option value="1920">Instagram Story · 1080 × 1920</option>
+        <option value="1350">Instagram Post · 1080 × 1350</option>
+      </select></label>
     </div>
     <div class="preview-scroll"><img hidden alt=""></div>
-    <div class="image-actions">
+    <div class="preview-pages">
       <button id="previous-page" aria-label="Previous page">‹</button>
       <small id="page-number" role="status"></small>
       <button id="next-page" aria-label="Next page">›</button>
-      <button id="save-images">Download</button>
+      <label><input id="image-hd" type="checkbox"> 2× HD</label>
     </div>
+    <div class="image-actions">
+      <button id="share-image" aria-controls="share-options">Share</button>
+      <button id="save-images">Download</button>
+      <button id="save-zip" hidden>Save ZIP</button>
+    </div>
+    <div id="share-options" hidden>
+      <button id="share-instagram">Instagram Story</button>
+      <button id="share-x">X</button>
+    </div>
+    <small id="share-note" role="status"></small>
   </dialog>
   <div id="dashboard" hidden>
     <nav class="jump" aria-label="Dashboard">
