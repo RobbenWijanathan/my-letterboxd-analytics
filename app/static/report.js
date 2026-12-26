@@ -18,7 +18,7 @@ function recommendations(films) {
     const match = history.get(name);
     const reason = match ? name + " · " + match.mean.toFixed(2) + " ★ across " + match.count + " films"
                          : "TMDB · " + film.crowd.toFixed(2) + " ★";
-    rows.push({film, reason, score: film.prediction ?? match?.mean ?? film.crowd});
+    rows.push({film, reason, score: match?.mean ?? film.crowd});
   }
   if (!rows.length) return;
   rows.sort((a, b) => b.score - a.score);
@@ -134,18 +134,6 @@ function buildReport(films) {
     if (missed.length) {
       report.append(node("h2", "Unmatched films"));
       table(report, ["Film", "Year"], missed.map(f => [f.title, f.year || "—"]));
-    }
-  }
-  if (byId("model")) {
-    report.append(node("h2", "Machine Learning", "part"));
-    for (const block of byId("model").children) {
-      if (block.matches("section") && !block.querySelector(".strip")) reportBlock(report, block);
-    }
-    const predictions = films.filter(f => f.prediction != null).sort((a,b) => b.prediction - a.prediction);
-    if (predictions.length) {
-      report.append(node("h2", "Watchlist predictions"));
-      table(report, ["Rank", "Film", "Year", "Predicted ★"], predictions.map((f,i) =>
-        [i + 1, f.title, f.year, f.prediction.toFixed(2)]));
     }
   }
   report.append(node("h2", "Catalogue · " + watched.length + " films", "part"));

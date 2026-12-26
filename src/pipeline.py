@@ -1,1 +1,1 @@
-"""Data and model update pipeline."""
+"""Data update pipeline."""

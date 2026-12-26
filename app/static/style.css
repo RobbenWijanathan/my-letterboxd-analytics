@@ -154,9 +154,6 @@ body:has(#png-preview[open]) { overflow: hidden; }
   h2, summary { font-size:11px; letter-spacing:1.2px; }
   .controls small { font-size:11px; }
   #drop.compact strong { font-size:12px; }
-  #model table { table-layout:fixed; }
-  #model th:first-child { width:34%; }
-  #model th:last-child { width:26%; }
 }
 
 @keyframes enter {
@@ -193,9 +190,9 @@ body:has(#png-preview[open]) { overflow: hidden; }
 }
 .jump a { padding: 14px 0 11px; }
 .jump a:focus-visible { color: var(--green); }
-#insights, #model, #catalogue { scroll-margin-top: 64px; }
+#insights, #recommendations, #catalogue { scroll-margin-top: 64px; }
 .part { font-size: clamp(25px,3vw,32px); letter-spacing: -1px; text-transform: none; color: var(--text); margin: 24px 0 18px; }
-#catalogue, #model { margin-top: 54px; border-top: 2px solid #617486; }
+#catalogue, #recommendations { margin-top: 54px; border-top: 2px solid #617486; }
 .playback svg { width: 14px; fill: currentColor; }
 #clear, #reset, #order, #more { padding: 8px 14px; font-size: 14px; }
 #drop.compact { justify-content: flex-end; }

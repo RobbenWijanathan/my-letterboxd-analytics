@@ -12,8 +12,6 @@ data/cache/*
 !data/cache/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
-models/*
-!models/.gitkeep
 reports/figures/
 **/profile.csv
 *.zip

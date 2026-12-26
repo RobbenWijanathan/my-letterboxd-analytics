@@ -45,13 +45,10 @@ def film_record(row: dict, cache: Path) -> dict:
 
 def build_snapshot(root: Path) -> dict:
     data = root / "data/processed"
-    models = root / "models"
-    metrics = json.loads((models / "metrics.json").read_text(encoding="utf-8"))
     ratings = {r[URI]: float(r["Rating"]) for r in rows(data / "ratings.csv")}
-    predictions = rows(data / "watchlist_predictions.csv")
-    watchlist = {r[URI]: float(r["predicted_rating"]) for r in predictions}
-    if not ratings or len(ratings) != metrics["rated_films"]:
-        raise ValueError("Ratings and metrics are out of sync.")
+    watchlist = {r[URI] for r in rows(data / "watchlist.csv")}
+    if not ratings:
+        raise ValueError("No ratings found.")
 
     watched_file = root / "data/raw/watched.csv"
     watched = {r[URI] for r in rows(watched_file)} if watched_file.exists() else None
@@ -63,10 +60,9 @@ def build_snapshot(root: Path) -> dict:
         film["watchlist"] = link in watchlist
         film["watched"] = bool(link in ratings or film["watchedDate"] or
                                (link in watched if watched is not None else link not in watchlist))
-        film["prediction"] = watchlist.get(link)
         films[link] = film
-    if (ratings.keys() | watchlist.keys()) - films.keys():
-        raise ValueError("Films and predictions are out of sync.")
+    if (ratings.keys() | watchlist) - films.keys():
+        raise ValueError("Films, ratings and watchlist are out of sync.")
 
     diary = []
     titles = {}
@@ -78,16 +74,7 @@ def build_snapshot(root: Path) -> dict:
                 event["film"] = titles.setdefault(key, len(titles))
             diary.append(event)
 
-    report = models / "interpretation.json"
-    importance = None
-    if report.exists():
-        interpretation = json.loads(report.read_text(encoding="utf-8"))
-        importance = interpretation["importance"]
-        for miss in interpretation["misses"]:
-            films[miss["uri"]]["validation"] = miss["predicted"]
-
-    return {"films": list(films.values()), "diary": diary,
-            "metrics": metrics, "importance": importance}
+    return {"films": list(films.values()), "diary": diary}
 
 
 def export(root: Path) -> None:
@@ -97,8 +84,6 @@ def export(root: Path) -> None:
     temp.write_text(json.dumps(snapshot, allow_nan=False), encoding="utf-8")
     temp.replace(path)
     print(f"Exported {len(snapshot['films'])} films to {path}")
-    if snapshot["importance"] is None:
-        print("For feature importance and misses, run all cells in notebooks/analysis.ipynb and export again.")
 
 
 if __name__ == "__main__":

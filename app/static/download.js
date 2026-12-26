@@ -1,5 +1,5 @@
 function addDownloads() {
-  for (const heading of document.querySelectorAll("#dashboard .part")) {
+  for (const heading of document.querySelectorAll("#insights, #catalogue > .part")) {
     const title = heading.textContent;
     const button = byId("png-button").content.firstElementChild.cloneNode(true);
     button.title = "Preview " + title + " PNG";
@@ -53,7 +53,6 @@ async function previewSection(id, title) {
 
 function sectionBlocks(id) {
   if (id === "catalogue") return [byId(id)];
-  if (id === "model") return [...byId(id).querySelectorAll("section")];
   const blocks = [byId("stats")];
   for (let group = byId("stats").nextElementSibling; group.id !== "catalogue"; group = group.nextElementSibling) {
     if (!group.hidden) blocks.push(...group.querySelectorAll("section, details"));
@@ -248,7 +247,6 @@ function posterTile({films, mode}, title, signal) {
       }
       let caption = film.rating == null ? "Unrated" : film.rating + " ★";
       if (mode === "gap") caption = signed(film.rating - film.crowd) + " ★";
-      if (mode === "prediction") caption = "#" + (index + 1) + " · " + film.prediction.toFixed(2) + " ★";
       ctx.fillStyle = "#54da99";
       ctx.fillText(caption, center, y + coverHeight + Math.min(16, cell / 5), coverWidth);
     }
