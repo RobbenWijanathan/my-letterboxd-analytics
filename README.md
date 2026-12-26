@@ -1,23 +1,25 @@
 # My Letterboxd Analytics
 
-A Streamlit project for exploring my Letterboxd viewing and rating habits, comparing my ratings with TMDB averages, and predicting ratings for films on my watchlist.
+[Open the analysis notebook](notebooks/analysis.ipynb) to explore personal ratings, compare them with TMDB averages and rank a watchlist using past ratings. The current workflow runs entirely in Jupyter.
 
 ## Setup
 
-1. From the project root, create a virtual environment and install the dependencies. These commands use PowerShell.
-
-   ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   ```
-
-2. Copy `.env.example` to `.env` and set `TMDB_READ_ACCESS_TOKEN` to your TMDB read access token.
+1. Create and activate a Python virtual environment. Install dependencies with `python -m pip install -r requirements.txt`.
+2. Copy `.env.example` to `.env` and enter your TMDB API Read Access Token.
+3. Extract your Letterboxd export into `data/raw/`. Check that `ratings.csv` and `watchlist.csv` are directly inside it.
+4. From the repository root, run `jupyter lab notebooks/analysis.ipynb`. Choose **Restart Kernel and Run All Cells**.
 
 ## Updating the data
 
-1. Export your data from Letterboxd under **Settings → Data**.
-2. Unzip the export into `data/raw/`, replacing the previous export.
-3. Once the pipeline is implemented, run `python -m src.pipeline` from the project root using the virtual environment to update the processed data and model.
+Replace the previous export in `data/raw/` and run all cells again. Keep `data/cache/` to reuse completed searches and movie details. Review `data/processed/unmatched.csv`, add corrections to `data/overrides.csv` and rerun.
+
+Find clean tables and ranked predictions in `data/processed/`, charts in `reports/figures/`, and the fitted pipeline and evaluation metrics in `models/`.
+
+## Guides
+
+- [Setup, updates and troubleshooting](docs/how_to_run.md)
+- [Matching, model selection and limitations](docs/methodology.md)
+- [Raw and processed columns](docs/data_dictionary.md)
 
 ## TMDB attribution
 
