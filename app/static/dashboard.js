@@ -200,7 +200,7 @@ function shelf(parent, title, films, mode = "rating") {
   const block = section(parent, title);
   block.posterData = {films, mode};
   if (!films.length) {
-    block.append(node("div", mode === "prediction" ? "Watchlist empty" : "No films", "empty"));
+    block.append(node("div", "No films", "empty"));
     return;
   }
 
@@ -223,12 +223,8 @@ function shelf(parent, title, films, mode = "rating") {
   }, {root: strip, rootMargin: "0px 600px"});
   track.onfocusin = event => mount(event.target);
   for (const [index, film] of films.entries()) {
-    let score = film.rating;
+    const score = film.rating;
     let caption = "★".repeat(Math.floor(score)) + (score % 1 ? "½" : "");
-    if (mode === "prediction") {
-      score = film.prediction.toFixed(2);
-      caption = "#" + (index + 1) + " · " + score + " ★";
-    }
     if (mode === "gap") caption = signed(film.rating - film.crowd) + " ★";
     if (index < 12) {
       track.append(poster(film, score, caption));
@@ -445,47 +441,6 @@ function renderMetadata(films) {
   for (const film of missed) items.append(node("li", film.title + " · " + (film.year || "—")));
 }
 
-function renderModel({films, metrics, importance}) {
-  const panel = byId("model");
-  const best = metrics.selected_model;
-  for (const [title, scores, n] of [
-    ["Cross-validation", metrics.cross_validation, metrics.cv_films],
-    ["Time holdout", metrics.time_holdout, metrics.holdout_films],
-  ]) {
-    if (!n) continue;
-    const block = section(panel, title, "n = " + n);
-    const rows = [];
-    for (const [model, score] of Object.entries(scores)) {
-      let label = model;
-      if (model === "Mean") label = "Mean baseline";
-      if (model === "HistGradientBoosting") label = "Hist. gradient boosting";
-      rows.push([label + (model === best ? " · Selected" : ""), score.MAE.toFixed(3),
-                 score.RMSE.toFixed(3), score["within_0.5_pct"].toFixed(1) + "%"]);
-    }
-    table(block, ["Model", "MAE", "RMSE", "Within 0.5 ★"], rows);
-  }
-  const effects = Object.entries(importance || {}).sort((a, b) => b[1] - a[1]);
-  const impact = section(panel, "Feature importance", best);
-  if (effects.length) {
-    table(impact, ["Feature", "Change in MAE"], effects.map(([key, value]) =>
-      [key.replaceAll("_", " "), value.toFixed(4)]));
-  } else {
-    impact.append(node("div", importance ? "Insufficient validation data" : "Pending notebook export", "empty"));
-  }
-  const misses = films.filter(f => f.validation != null);
-  const error = f => Math.abs(f.rating - f.validation);
-  misses.sort((a, b) => error(b) - error(a));
-  const errors = section(panel, "Biggest misses", "n = " + metrics.cv_films);
-  if (misses.length) {
-    table(errors, ["Film", "Actual", "Predicted", "Error"], misses.map(f =>
-      [f.title, f.rating, f.validation.toFixed(2), error(f).toFixed(2)]));
-  } else {
-    errors.append(node("div", "Pending notebook export", "empty"));
-  }
-  const queue = films.filter(f => f.prediction != null).sort((a, b) => b.prediction - a.prediction);
-  shelf(panel, "Watchlist predictions", queue, "prediction");
-}
-
 async function loadSnapshot() {
   const response = await fetch("/static/films.json", {cache: "no-cache"});
   if (!response.ok) {
@@ -495,10 +450,9 @@ async function loadSnapshot() {
   const snapshot = await response.json();
   renderBasic(snapshot);
   renderMetadata(snapshot.films);
-  renderModel(snapshot);
 }
 
 addDownloads();
-if (byId("model")) loadSnapshot().catch(() => {
+if (!byId("file")) loadSnapshot().catch(() => {
   byId("status").textContent = "Could not load film data.";
 });

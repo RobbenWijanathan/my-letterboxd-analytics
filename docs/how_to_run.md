@@ -38,7 +38,7 @@ Open **Letterboxd → Settings → Data** and request an export. Extract the ZIP
 - Required files are `data/raw/ratings.csv` and `data/raw/watchlist.csv`.
 - Optional files are `data/raw/diary.csv`, `data/raw/watched.csv` and `data/raw/likes/films.csv`.
 
-Keep the likes subfolder. The notebook reads only these five paths. It needs at least three rated films for model comparison.
+Keep the likes subfolder. The notebook reads only these five paths.
 
 ## 4. Set up TMDB
 
@@ -61,20 +61,20 @@ From the project root with the environment active, run the following command on 
 jupyter lab notebooks/analysis.ipynb
 ```
 
-Select the Python kernel for the virtual environment. Choose **Kernel → Restart Kernel and Run All Cells**. The first run fetches movie details and compares models. Wait for the kernel to become idle and check for errors.
+Select the Python kernel for the virtual environment. Choose **Kernel → Restart Kernel and Run All Cells**. The first run fetches movie details and saves the clean tables. Wait for the kernel to become idle and check for errors.
 
 ## 6. Find the outputs
 
-- Open `data/processed/watchlist_predictions.csv` for the ranked list.
 - Look in `data/processed/` for films, ratings, diary, watchlist and unresolved matches.
-- Open `reports/figures/` for PNG charts. Tables and error examples appear in the notebook.
-- Check `models/metrics.json` for scores. `models/model.joblib` stores the fitted pipeline. Load it from the project root with the same environment so Python can import `src.features`.
+- Open `reports/figures/` for PNG charts. Summary tables appear in the notebook.
+
+Run `python -m src.export_web` and then `flask --app app run` from the project root. Open [Your Analytics](http://127.0.0.1:5000/) or [Dev’s Analytics](http://127.0.0.1:5000/dev).
 
 Clear all cell outputs before sharing the notebook to keep personal results private.
 
 ## 7. Update or correct the data
 
-Replace the old export files in `data/raw/`, including any optional files that changed. Remove stale optional files. Keep the cache and overrides, then restart and run all cells. The model retrains each time.
+Replace the old export files in `data/raw/`, including any optional files that changed. Remove stale optional files. Keep the cache and overrides, then restart and run all cells. Rebuild the snapshot after each update.
 
 For an unresolved or incorrect match, find the movie on TMDB and copy the numeric ID after `/movie/` in its URL. In `data/overrides.csv`, keep the header and add the exact film URI from the export followed by a comma and the ID. Use `TV` in the ID column for a confirmed series. Keep one row per URI. Rerun all cells. Confirmed TV entries stay in the review file with reason TV.
 
@@ -86,4 +86,4 @@ For an unresolved or incorrect match, find the movie on TMDB and copy the numeri
 - **401 or missing token.** Check the read access token, save `.env` and restart the kernel. An existing environment variable takes precedence.
 - **429, timeout or service error.** Wait and rerun. Completed matches and details are cached. For a 404 on a manual ID, verify the movie ID.
 - **Cached miss.** Add an override. To refresh one movie’s metadata, remove its corresponding `movie_ID.json` from the cache and rerun.
-- **Missing trend or time score.** Check diary coverage and the date requirements in the [methodology](methodology.md).
+- **Missing trend.** Check diary coverage and the viewing date rules in the [methodology](methodology.md).

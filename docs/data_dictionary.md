@@ -6,8 +6,8 @@ The notebook reads the following columns from `data/raw/`. All five files includ
 
 | File | Additional fields | Use |
 | --- | --- | --- |
-| ratings.csv | Date (logging date), Rating (0.5–5 stars) | Required training target |
-| watchlist.csv | — | Required prediction list |
+| ratings.csv | Date (logging date), Rating (0.5–5 stars) | Required ratings |
+| watchlist.csv | — | Required watchlist |
 | diary.csv | Watched Date (viewing date), Rewatch (Yes or blank), Tags (text) | Optional viewing events |
 | watched.csv | — | Optional watched catalogue |
 | likes/films.csv | — | Optional liked catalogue |
@@ -25,7 +25,6 @@ Files live in `data/processed/`. Blank scalar fields indicate missing values. Li
 | watchlist.csv | One watchlist film with all film fields. |
 | diary.csv | One distinct diary event with the raw diary columns. Rewatch becomes a boolean. |
 | unmatched.csv | Name, Year, Letterboxd URI, blank tmdb_id and reason for review. |
-| watchlist_predictions.csv | rank (1 is highest), Name, Year, Letterboxd URI, tmdb_id, reason and predicted_rating (continuous stars from 0.5 to 5). |
 
 ## Film fields
 
@@ -46,10 +45,6 @@ Files live in `data/processed/`. Blank scalar fields indicate missing values. Li
 | decade | First year of the Letterboxd release decade |
 | Watched Date | Latest unambiguous diary viewing date |
 
-## Model inputs and metrics
+## Dashboard snapshot
 
-`models/interpretation.json` stores the mean permutation importance per input and the ten largest validation misses by film URI and predicted rating. The web exporter joins these to the processed films and leaves the URIs out of the public JSON.
-
-The model uses decade, runtime, vote_average, language and the genres, countries, keywords, directors and cast lists. Parse JSON list fields before predicting from CSV. Add log_popularity and log_votes using log1p on popularity and vote_count respectively.
-
-`models/metrics.json` records selected_model, rated_films, cv_films, folds, repeats, cross_validation, holdout_films and time_holdout. Each evaluated model has MAE and RMSE in stars and within_0.5_pct as a percentage. An empty time_holdout indicates the date split was skipped.
+`app/static/films.json` contains `films` and `diary`. Each film includes its title, year, rating, watched and watchlist flags, latest viewing date, match status and available TMDB metadata. The crowd score is on a five-star scale. Diary entries contain the viewing date, rewatch flag and a local film number when available.

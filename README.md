@@ -1,6 +1,8 @@
 # My Letterboxd Analytics
 
-My Letterboxd Analytics (MLA) is a Flask dashboard for Letterboxd exports. **Your Analytics** opens a visitor's ZIP in the browser. **Dev's Analytics** shows Robben Wijanathan's insights, model evaluation and watchlist predictions. Both pages include a searchable catalogue of watched films, including unrated titles.
+My Letterboxd Analytics (MLA) is a Flask dashboard for Letterboxd exports. **Your Analytics** opens a visitor's ZIP in the browser. **Dev's Analytics** shows Robben Wijanathan's film statistics and viewing trends. Both pages include a searchable catalogue of watched films, including unrated titles.
+
+Rating prediction has been removed. Recommendations on Dev's Analytics are planned. The download icons on Insights and Catalogue open a PNG preview.
 
 The Top Rated strip pauses on hover or with the pause button. The dashboard follows your device's reduced-motion setting.
 
@@ -27,7 +29,7 @@ Open [Your Analytics](http://127.0.0.1:5000/) or [Dev's Analytics](http://127.0.
 
 Replace the previous export in `data/raw/`, run all cells again and rebuild with `python -m src.export_web`. Keep `data/cache/` to reuse completed searches and movie details. Review `data/processed/unmatched.csv`, add corrections to `data/overrides.csv` and rerun.
 
-The exporter reads films, ratings, diary and watchlist predictions from `data/processed/`, plus `models/metrics.json` and `models/interpretation.json`. It checks film URIs in `data/raw/watched.csv` when available. For earlier notebook runs it can recover posters from cached details. Rerun the updated notebook to populate missing feature importance and validation errors. Dev's Analytics serves the snapshot without training or TMDB API calls. Posters load from TMDB's image CDN.
+The exporter reads films, ratings, diary and watchlist tables from `data/processed/`. It checks film URIs in `data/raw/watched.csv` when available. For earlier notebook runs it can recover posters from cached details. The dashboard reads the snapshot without calling the TMDB API. Posters load from TMDB's image CDN.
 
 ## Visitor uploads
 
@@ -37,7 +39,7 @@ JSZip and PapaParse open the ZIP in memory in the browser. Include `ratings.csv`
 
 ## Deploy
 
-1. Build the snapshot locally. Include the Git-ignored `app/static/films.json` in your deployment bundle alongside the app folder. Review the public film list, ratings, dates and predictions before publishing.
+1. Build the snapshot locally. Include the Git-ignored `app/static/films.json` in your deployment bundle alongside the app folder. Review the public film list, ratings and dates before publishing.
 2. On the host, create a Python environment and install `Flask>=3.1`, `waitress`, `requests`, `urllib3>=2.6` and `python-dotenv`. Set `TMDB_READ_ACCESS_TOKEN` through the host's environment settings.
 3. From the directory containing `app/`, run `waitress-serve --listen=0.0.0.0:8000 app:app`. Route HTTPS traffic to port 8000. When using a reverse proxy, configure Waitress to trust only that proxy for client IPs so the rate limit applies per visitor.
 4. Replace the snapshot after each data update. Check both pages and try a small export.
@@ -45,7 +47,7 @@ JSZip and PapaParse open the ZIP in memory in the browser. Include `ratings.csv`
 ## Guides
 
 - [Setup, updates and troubleshooting](docs/how_to_run.md)
-- [Matching, model selection and limitations](docs/methodology.md)
+- [Matching, analysis and limitations](docs/methodology.md)
 - [Raw and processed columns](docs/data_dictionary.md)
 
 ## TMDB attribution

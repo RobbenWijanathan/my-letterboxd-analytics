@@ -13,9 +13,8 @@ from src.export_web import export
 
 def test_export(tmp_path):
     data = tmp_path / "data/processed"
-    models = tmp_path / "models"
     static = tmp_path / "app/static"
-    for folder in [data, models, static]:
+    for folder in [data, static]:
         folder.mkdir(parents=True)
 
     (data / "films.csv").write_text(
@@ -25,12 +24,8 @@ def test_export(tmp_path):
         "three,Unrated,2022,,[],[],[],[],,,,,,\n"
     )
     (data / "ratings.csv").write_text("Letterboxd URI,Rating\none,4.5\n")
-    (data / "watchlist_predictions.csv").write_text("Letterboxd URI,predicted_rating\ntwo,3.75\n")
+    (data / "watchlist.csv").write_text("Letterboxd URI\ntwo\n")
     (data / "diary.csv").write_text("Watched Date,Rewatch,Tags\n2024-02-02,True,private\n")
-    (models / "metrics.json").write_text('{"rated_films":1}')
-    (models / "interpretation.json").write_text(
-        '{"importance":{"runtime":0.1},"misses":[{"uri":"one","predicted":3.8}]}'
-    )
 
     export(tmp_path)
     result = json.loads((static / "films.json").read_text())
@@ -41,10 +36,20 @@ def test_export(tmp_path):
     assert rated["poster_path"] == "/abc.jpg"
     assert rated["genres"] == ["Drama"]
     assert rated["crowd"] == 4 and rated["rating"] == 4.5
-    assert rated["validation"] == 3.8
-    assert queued["unmatched"] and queued["prediction"] == 3.75
+    assert queued["unmatched"] and queued["watchlist"]
     assert result["diary"] == [{"date": "2024-02-02", "rewatch": True}]
-    assert result["importance"] == {"runtime": 0.1}
+    assert set(result) == {"films", "diary"}
+    assert all("prediction" not in film and "validation" not in film for film in result["films"])
+
+
+def test_export_rejects_missing_watchlist_film(tmp_path):
+    data = tmp_path / "data/processed"
+    data.mkdir(parents=True)
+    (data / "ratings.csv").write_text("Letterboxd URI,Rating\none,4\n")
+    (data / "watchlist.csv").write_text("Letterboxd URI\ntwo\n")
+    (data / "films.csv").write_text("Letterboxd URI,Name,Year,tmdb_id,genres,directors,cast,countries,language,runtime,vote_average\none,Example,2020,,[],[],[],[],,,\n")
+    with pytest.raises(ValueError, match="out of sync"):
+        export(tmp_path)
 
 
 def test_missing_inputs_stop_export(tmp_path):
@@ -68,8 +73,9 @@ batch = [{"title": "Example", "year": 2020}]
 def test_page_roles(client):
     home = client.get("/").get_data(as_text=True)
     dev = client.get("/dev").get_data(as_text=True)
-    assert 'id="file"' in home and 'id="model"' not in home
-    assert 'id="model"' in dev and 'id="file"' not in dev
+    assert 'id="file"' in home and 'id="recommendations"' not in home
+    assert 'id="recommendations"' in dev and 'id="file"' not in dev
+    assert 'href="#recommendations"' in dev and "Coming soon" in dev
     assert client.get("/analyze").location == "/"
 
 

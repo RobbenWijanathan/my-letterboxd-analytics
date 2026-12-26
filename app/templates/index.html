@@ -87,7 +87,7 @@
     <nav class="jump" aria-label="Dashboard">
       <a href="#insights">Insights</a>
       <a href="#catalogue">Catalogue</a>
-      {% if not upload %}<a href="#model">Machine Learning</a>{% endif %}
+      {% if not upload %}<a href="#recommendations">Recommendations</a>{% endif %}
       <button id="export">Export PDF</button>
     </nav>
     <h2 class="part" id="insights">Insights</h2>
@@ -142,7 +142,7 @@
       <div id="grid"></div>
       <button id="more" hidden>Show more</button>
     </div>
-    {% if not upload %}<div id="model"><h2 class="part">Machine Learning</h2></div>{% endif %}
+    {% if not upload %}<div id="recommendations"><h2 class="part">Recommendations</h2><p class="empty">Coming soon</p></div>{% endif %}
   </div>
 </main>
 <footer class="wrap">
