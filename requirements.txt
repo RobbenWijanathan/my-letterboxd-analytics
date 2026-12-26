@@ -1,8 +1,13 @@
-pandas
-scikit-learn
+pandas>=2.1
+numpy
+scikit-learn>=1.4
+joblib
+matplotlib
+seaborn
 plotly
 streamlit
 requests
+urllib3>=2
 python-dotenv
 jupyter
 pytest
