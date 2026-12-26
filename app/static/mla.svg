@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <title>MLA</title>
+  <rect width="40" height="40" rx="5" fill="#0e161f"/>
+  <path fill="#54da99" fill-rule="evenodd" d="M2 29V11h4l3 8 3-8h4v18h-4v-9l-3 7-3-7v9zm16 0V11h4v14h5l-1 4zm9 0 4-18h4l4 18h-4l-.6-3h-3l-.6 3zm5-7h2l-1-6z"/>
+</svg>

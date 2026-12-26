@@ -1,19 +1,42 @@
 # My Letterboxd Analytics
 
-[Open the analysis notebook](notebooks/analysis.ipynb) to explore personal ratings, compare them with TMDB averages and rank a watchlist using past ratings. The current workflow runs entirely in Jupyter.
+My Letterboxd Analytics (MLA) is a Flask dashboard for Letterboxd exports. **Your Analytics** opens a visitor's ZIP in the browser. **Dev's Analytics** shows Robben Wijanathan's insights, model evaluation and watchlist predictions. Both pages include a searchable catalogue of watched films, including unrated titles.
 
-## Setup
+The Top Rated strip pauses on hover or with the pause button. The dashboard follows your device's reduced-motion setting.
 
-1. Create and activate a Python virtual environment. Install dependencies with `python -m pip install -r requirements.txt`.
-2. Copy `.env.example` to `.env` and enter your TMDB API Read Access Token.
-3. Extract your Letterboxd export into `data/raw/`. Check that `ratings.csv` and `watchlist.csv` are directly inside it.
-4. From the repository root, run `jupyter lab notebooks/analysis.ipynb`. Choose **Restart Kernel and Run All Cells**.
+## Run locally
+
+From the repository root, create an environment with `python -m venv .venv`. Activate it with `.\.venv\Scripts\Activate.ps1` on Windows or `source .venv/bin/activate` on macOS/Linux.
+
+1. Run `python -m pip install -r requirements.txt`. Copy `.env.example` to `.env` on first setup and set `TMDB_READ_ACCESS_TOKEN`.
+2. If starting without processed data, extract the export into `data/raw/`. Launch `jupyter lab notebooks/analysis.ipynb` and choose **Restart Kernel and Run All Cells**. The [setup guide](docs/how_to_run.md) covers the export and token.
+3. Generate the static snapshot and start Flask.
+
+```sh
+python -m src.export_web
+flask --app app run
+```
+
+Open [Your Analytics](http://127.0.0.1:5000/) or [Dev's Analytics](http://127.0.0.1:5000/dev). Run `python -m pytest -q` for offline tests.
 
 ## Updating the data
 
-Replace the previous export in `data/raw/` and run all cells again. Keep `data/cache/` to reuse completed searches and movie details. Review `data/processed/unmatched.csv`, add corrections to `data/overrides.csv` and rerun.
+Replace the previous export in `data/raw/`, run all cells again and rebuild with `python -m src.export_web`. Keep `data/cache/` to reuse completed searches and movie details. Review `data/processed/unmatched.csv`, add corrections to `data/overrides.csv` and rerun.
 
-Find clean tables and ranked predictions in `data/processed/`, charts in `reports/figures/`, and the fitted pipeline and evaluation metrics in `models/`.
+The exporter reads films, ratings, diary and watchlist predictions from `data/processed/`, plus `models/metrics.json` and `models/interpretation.json`. It checks film URIs in `data/raw/watched.csv` when available. For earlier notebook runs it can recover posters from cached details. Rerun the updated notebook to populate missing feature importance and validation errors. Dev's Analytics serves the snapshot without training or TMDB API calls. Posters load from TMDB's image CDN.
+
+## Visitor uploads
+
+Parsed films and viewing dates stay in the current tab's session storage while you switch pages. Choose **Clear data** to remove them. The calendar counts repeat visits. Cumulative totals count each film once, and the timeline groups current ratings by last viewing month.
+
+JSZip and PapaParse open the ZIP in memory in the browser. Include `ratings.csv` and optionally `watched.csv`, `watchlist.csv` and `diary.csv` at the root or inside one export folder. The ZIP and each expanded CSV are capped at 10 MB, with 25,000 rows per CSV and 5,000 unique films. Only title and year go to `/api/enrich` in batches of up to eight. Flask limits requests to 16 KB and 60 batches per IP per minute. Each process caches recent movie lookups in memory. The app stores no uploaded files.
+
+## Deploy
+
+1. Build the snapshot locally. Include the Git-ignored `app/static/films.json` in your deployment bundle alongside the app folder. Review the public film list, ratings, dates and predictions before publishing.
+2. On the host, create a Python environment and install `Flask>=3.1`, `waitress`, `requests`, `urllib3>=2.6` and `python-dotenv`. Set `TMDB_READ_ACCESS_TOKEN` through the host's environment settings.
+3. From the directory containing `app/`, run `waitress-serve --listen=0.0.0.0:8000 app:app`. Route HTTPS traffic to port 8000. When using a reverse proxy, configure Waitress to trust only that proxy for client IPs so the rate limit applies per visitor.
+4. Replace the snapshot after each data update. Check both pages and try a small export.
 
 ## Guides
 
@@ -24,3 +47,5 @@ Find clean tables and ranked predictions in `data/processed/`, charts in `report
 ## TMDB attribution
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+Not affiliated with Letterboxd. [TMDB logo by Travis Bell](https://commons.wikimedia.org/wiki/File:Tmdb.new.logo.svg).

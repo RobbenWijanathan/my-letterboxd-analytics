@@ -33,6 +33,7 @@ Files live in `data/processed/`. Blank scalar fields indicate missing values. Li
 | --- | --- |
 | Name, Year, Letterboxd URI | Letterboxd title, release year and stable film link |
 | tmdb_id, reason | Movie ID and review reason, blank reason for a match |
+| poster_path | TMDB image path for the film poster, when available |
 | genres, countries | Lists of genres and production countries |
 | language | Original language code |
 | directors, cast | Director names and up to five billed actors |
@@ -46,6 +47,8 @@ Files live in `data/processed/`. Blank scalar fields indicate missing values. Li
 | Watched Date | Latest unambiguous diary viewing date |
 
 ## Model inputs and metrics
+
+`models/interpretation.json` stores the mean permutation importance per input and the ten largest validation misses by film URI and predicted rating. The web exporter joins these to the processed films and leaves the URIs out of the public JSON.
 
 The model uses decade, runtime, vote_average, language and the genres, countries, keywords, directors and cast lists. Parse JSON list fields before predicting from CSV. Add log_popularity and log_votes using log1p on popularity and vote_count respectively.
 
