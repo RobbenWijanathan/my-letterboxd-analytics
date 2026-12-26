@@ -29,7 +29,11 @@ python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Copy the example only on first setup. When returning later, open the project folder and repeat the activation command.
+Copy the example only on first setup. For the upload dashboard alone, skip step 3, configure TMDB in step 4 and run `python -m flask --app app run`. When returning later, open the project folder and repeat the activation command.
+
+### Upload limits
+
+For Your Analytics, choose the ZIP directly. Include `ratings.csv` and optionally `diary.csv`, `watched.csv` and `watchlist.csv` in one folder or at the ZIP root. The ZIP and each expanded CSV are limited to 10 MB, with 25,000 rows per CSV and 5,000 unique films. Each Flask process temporarily caches TMDB lookups. Use **Clear data** to remove the browser session.
 
 ## 3. Export Letterboxd data
 
@@ -82,7 +86,7 @@ For an unresolved or incorrect match, copy the exact film URI from your export a
 
 Try a 30-day calendar and a specific year, then open **Share Your Stats** (or **Share Dev's Stats** on the dev page). Groups appear only when their data is available. Preview a single group or choose **All groups** and **Save ZIP**. Share or download the displayed PNG using the buttons below the preview. Use **Export PDF** for the complete catalogue.
 
-For an existing Railway CLI deployment, rebuild the snapshot locally and copy the updated Python files, templates and static assets (including both JSON files) into the linked deployment folder. Run `railway up` there. Pushing to GitHub alone does not update a CLI-only deployment.
+For an existing Railway CLI deployment, rebuild the snapshot locally and copy the updated Python files, templates and static assets (including the generated `app/static/films.json`) into the linked deployment folder. Run `railway up` there. Pushing to GitHub alone does not update a CLI-only deployment.
 
 ## Troubleshooting
 

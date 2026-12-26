@@ -1,11 +1,10 @@
-# Secrets
-.env
-.env.*
+# Credentials and local instructions
+.env*
 !.env.example
-app/static/films.json
-.virtual_documents/
+.streamlit/secrets.toml
+AGENTS.md
 
-# Personal data and cache
+# Letterboxd exports, TMDB cache and generated reports
 data/letterboxd/
 data/raw/*
 !data/raw/.gitkeep
@@ -13,24 +12,38 @@ data/cache/*
 !data/cache/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
-reports/figures/
-**/profile.csv
+profile.csv
 *.zip
+app/static/films.json
+app/static/films.tmp
+reports/figures/
 
-# Python and Jupyter
-__pycache__/
-*.py[cod]
+# Python, notebooks and tests
 .venv/
 venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
 .ipynb_checkpoints/
+.virtual_documents/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+build/
+dist/
 
-# Editors, OS, logs
+# Editors, OS and logs
 .vscode/
 .idea/
+*.swp
 .DS_Store
 Thumbs.db
+[Dd]esktop.ini
 *.log
-
-# Agents
-AGENTS.md
