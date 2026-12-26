@@ -6,11 +6,24 @@ const density = 2160 / pageWidth;
 
 function imageGroups() {
   const blocks = selector => [...document.querySelectorAll(selector)].filter(el => !el.closest("[hidden]"));
+  const favorites = blocks("#favorites section");
+  const rated = favorites[0]?.posterData.films || [];
+  const top = rated.length ? [{label: "Highest rated", films: rated}] : [];
+  const worst = rated.length ? [{label: "Lowest rated", films: [...rated].sort((a, b) => a.rating - b.rating)}] : [];
+  const gaps = blocks("#differences section")
+    .filter(block => block.posterData.films.length)
+    .map(block => ({label: block.querySelector("h2").textContent, films: block.posterData.films, gap: true}));
   const groups = {
     "Overview": [...blocks("#stats, #metadata > section:has(#comparison)"),
                  ...blocks("#differences section"),
                  ...blocks("#metadata > section:has(#groups), #picks section")],
-    "Top Rated": blocks("#favorites section"),
+    "Overview - Underrated & Overrated": gaps,
+    "Overview - Top Rated": top,
+    "Overview - Worst Rated": worst,
+    "Overview - Top & Worst": rated[0]?.rating !== rated.at(-1)?.rating ? [...top, ...worst] : [],
+    "Overview - Plots": blocks("#distributions section"),
+    "Overview - Watch Trends": blocks("#activity section:has(.plot.line)").slice(0, 2),
+    "Top Rated": favorites,
     "General Plots": blocks("#distributions section, #activity section"),
     "Watch Calendar": blocks("#calendar section"),
     "Scatter Plots": blocks("#scatters section"),
@@ -170,8 +183,26 @@ async function openImages() {
   if (!signal.aborted) layout();
 }
 
-function imagePages(title, blocks, height) {
-  const limit = height - 106;
+// A compact overview always fits the stats and its highlights in one image.
+function overviewTiles(blocks, limit) {
+  const tiles = contentTiles(byId("stats"), limit);
+  const story = limit > 500;
+  const space = Math.floor((limit - tiles[0].height) / blocks.length) - 20;
+  for (const block of blocks) {
+    if (block.films) {
+      const single = blocks.length === 1;
+      const capacity = single ? (story ? 12 : 10) : (story ? 3 : 5);
+      const films = block.films.slice(0, capacity);
+      const columns = Math.min(films.length, story && single ? 4 : 5);
+      tiles.push(posterTile(films, block.label, space, block.gap, columns));
+    } else {
+      tiles.push(chartTile(block, space));
+    }
+  }
+  return tiles;
+}
+
+function groupTiles(blocks, limit) {
   const tiles = [];
   for (const block of blocks) {
     if (block.posterData) {
@@ -181,18 +212,24 @@ function imagePages(title, blocks, height) {
         tiles.push(posterTile(films.slice(0, 5), block.querySelector("h2").textContent, 180, true));
         continue;
       }
-      const capacity = height > 600 ? 25 : 15;
+      const capacity = limit > 500 ? 25 : 15;
       const perPage = Math.ceil(films.length / Math.ceil(films.length / capacity));
       for (let i = 0; i < films.length; i += perPage) {
         const batch = films.slice(i, i + perPage);
         tiles.push(posterTile(batch, (i + 1) + "–" + (i + batch.length) + " of " + films.length + " rated films", limit));
       }
     } else if (block.querySelector("canvas")) {
-      tiles.push(chartTile(block, height > 600 ? 320 : 226));
+      tiles.push(chartTile(block, limit > 500 ? 320 : 226));
     } else {
       tiles.push(...contentTiles(block, limit));
     }
   }
+  return tiles;
+}
+
+function imagePages(title, blocks, height) {
+  const limit = height - 106;
+  const tiles = title.startsWith("Overview - ") ? overviewTiles(blocks, limit) : groupTiles(blocks, limit);
   const pages = [];
   let page;
   for (const tile of tiles) {
@@ -204,7 +241,7 @@ function imagePages(title, blocks, height) {
     page.tiles.push(tile);
     page.used += tile.height;
   }
-  const slug = title.toLowerCase().replaceAll(" ", "-");
+  const slug = title.toLowerCase().replaceAll("&", "and").replace(/[^a-z0-9]+/g, "-");
   pages.forEach((page, i) => {
     page.slug = slug;
     page.number = (i + 1) + "/" + pages.length;
@@ -235,7 +272,7 @@ async function renderImage(page, signal, resolution) {
   ctx.textAlign = "left";
   ctx.fillStyle = "#edf3f7";
   ctx.font = "bold 27px Arial";
-  ctx.fillText(page.title, 0, 66);
+  ctx.fillText(page.title, 0, 66, contentWidth);
   const extra = (page.height - 106 - page.used) / page.tiles.length;
   let y = 86;
   for (const tile of page.tiles) {
@@ -356,19 +393,19 @@ function measureTile(block) {
   }};
 }
 
-function posterTile(films, label, height, gap = false) {
+function posterTile(films, label, height, gap = false, columns = null) {
   return {height, async draw(ctx) {
     ctx.font = "15px Arial";
     ctx.fillText(label, 0, 16);
-    const columns = gap ? 5 : films.length <= 6 ? 3 : films.length <= 12 && height > 600 ? 4 : 5;
+    columns ??= gap ? 5 : films.length <= 6 ? 3 : films.length <= 12 && height > 600 ? 4 : 5;
     const step = (contentWidth + 8) / columns;
-    const width = step - 8;
     const rows = Math.ceil(films.length / columns);
+    const width = Math.min(step - 8, ((height - 32) / rows - 24) / 1.5);
     const pitch = Math.min((height - 32) / rows, width * 1.5 + 36);
     for (let row = 0; row < rows; row++) {
       const batch = films.slice(row * columns, (row + 1) * columns);
       await Promise.all(batch.map(async (film, i) => {
-        const x = i * step;
+        const x = i * step + (step - 8 - width) / 2;
         const y = 32 + row * pitch;
         const h = Math.min(width * 1.5, pitch - 24);
         ctx.fillStyle = "#22303e";

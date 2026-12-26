@@ -14,6 +14,8 @@ The local map uses [@svg-maps/world 2.0.0](https://www.npmjs.com/package/@svg-ma
 
 Choose a year or a rolling range in Watch calendar. Ranges end on the latest diary date, including rewatches. The last 30 days, six months and one year show daily counts. Three years, five years and all time show monthly counts by year. The PDF always covers all diary years.
 
+The **Overview** variants pair the six summary stats with one highlight in a single image. Choose Underrated & Overrated, Top Rated, Worst Rated, Top & Worst, Plots or Watch Trends when available. The original Overview and separate full-length groups remain available.
+
 Select **Share Your Stats** (or **Share Dev's Stats** on the dev page) to preview a group, then choose Instagram Post (1080 × 1350) or Story (1080 × 1920). Story is the default. Select **2× HD** for double resolution. Use the arrows to preview numbered pages. **Download** saves the current PNG and **Save ZIP** includes every page in the selection. **Share** opens the device share sheet when file sharing is available. Otherwise, choose Instagram Story or X to save the PNG and attach it manually. The dashboard never uploads the image. Top Rated includes the entire rated list, so large collections can take time. The calendar and map use their current selections.
 
 ## Run locally
