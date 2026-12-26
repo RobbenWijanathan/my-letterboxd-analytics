@@ -198,6 +198,7 @@ let stopPosters;
 
 function shelf(parent, title, films, mode = "rating") {
   const block = section(parent, title);
+  block.posterData = {films, mode};
   if (!films.length) {
     block.append(node("div", mode === "prediction" ? "Watchlist empty" : "No films", "empty"));
     return;
@@ -497,6 +498,7 @@ async function loadSnapshot() {
   renderModel(snapshot);
 }
 
+addDownloads();
 if (byId("model")) loadSnapshot().catch(() => {
   byId("status").textContent = "Could not load film data.";
 });

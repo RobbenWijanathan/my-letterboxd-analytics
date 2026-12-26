@@ -164,6 +164,7 @@ async function enrichFilms(data) {
 
 function showExport(data) {
   current = data;
+  byId("instructions").hidden = true;
   drop.classList.add("compact");
   drop.querySelector("strong").textContent = "Letterboxd export";
   choose.textContent = "Change ZIP";
