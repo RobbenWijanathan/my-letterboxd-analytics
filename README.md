@@ -18,6 +18,10 @@ The **Overview** variants pair the six summary stats with one highlight in a sin
 
 Select **Share Your Stats** (or **Share Dev's Stats** on the dev page) to preview a group, then choose Instagram Post (1080 × 1350) or Story (1080 × 1920). Story is the default. Select **2× HD** for double resolution. Use the arrows to preview numbered pages. **Download** saves the current PNG and **Save ZIP** includes every page in the selection. **Share** opens the device share sheet when file sharing is available. Otherwise, choose Instagram Story or X to save the PNG and attach it manually. The dashboard never uploads the image. Top Rated includes the entire rated list, so large collections can take time. The calendar and map use their current selections.
 
+## Money
+
+Both dashboards compare reported TMDB budgets and revenue for watched movies in USD, without inflation adjustments. The Money share group and PDF include the same highlights and charts. Sort the catalogue by budget or revenue to see individual amounts. Older upload sessions refresh automatically on the next visit.
+
 ## Run locally
 
 From the repository root, create an environment with `python -m venv .venv`. Activate it with `.\.venv\Scripts\Activate.ps1` on Windows or `source .venv/bin/activate` on macOS/Linux.

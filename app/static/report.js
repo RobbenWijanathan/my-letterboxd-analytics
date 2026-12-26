@@ -38,7 +38,7 @@ function printChart(chart) {
   };
   for (const [key, axis] of Object.entries(config.options.scales)) {
     options.scales[key] = {
-      beginAtZero: axis.beginAtZero, max: axis.max,
+      type: axis.type, beginAtZero: axis.beginAtZero, max: axis.max,
       title: {...axis.title, color: "#21362d"},
       ticks: {...axis.ticks, color: "#304539"},
       grid: {color: "#dce6e0", display: key !== "x"},
@@ -81,7 +81,7 @@ function buildReport(films) {
   const watched = films.filter(f => f.watched ?? !f.watchlist);
   reportBlock(report, byId("stats")).className = "numbers";
   report.append(document.querySelector("footer").cloneNode(true));
-  for (const source of document.querySelectorAll("#distributions section, #activity section, #scatters section, #breakdown section, #leaders section, #geography section, #picks section")) {
+  for (const source of document.querySelectorAll("#distributions section, #activity section, #scatters section, #money section, #breakdown section, #leaders section, #geography section, #picks section")) {
     const copy = reportBlock(report, source);
     if (source.regions) {
       copy.querySelector(".heading").append(node("small", source.querySelector("select").selectedOptions[0].text));
@@ -142,10 +142,10 @@ function buildReport(films) {
   }
   report.append(node("h2", "Catalogue · " + watched.length + " films", "part"));
   watched.sort((a,b) => a.title.localeCompare(b.title));
-  table(report, ["Title", "Year", "Rating ★", "TMDB ★", "Gap", "Min", "Popularity"], watched.map(f =>
+  table(report, ["Title", "Year", "Rating ★", "TMDB ★", "Gap", "Min", "Popularity", "Budget USD", "Revenue USD"], watched.map(f =>
     [f.title, f.year || "—", f.rating ?? "—", f.crowd?.toFixed(2) ?? "—",
      f.rating != null && f.crowd != null ? signed(f.rating - f.crowd) : "—",
-     f.runtime ?? "—", f.popularity?.toFixed(2) ?? "—"]));
+     f.runtime ?? "—", f.popularity?.toFixed(2) ?? "—", compactUSD(f.budget), compactUSD(f.revenue)]));
   return report;
 }
 

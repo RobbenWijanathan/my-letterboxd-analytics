@@ -39,6 +39,7 @@ Files live in `data/processed/`. Blank scalar fields indicate missing values. Li
 | writers, composers | Writing department and original score credits |
 | keywords | TMDB keyword names |
 | runtime | Positive movie runtime in minutes, blank for TV |
+| budget, revenue | TMDB production budget and revenue in nominal USD. Zero, missing amounts and TV entries become blank in CSV and null in JSON. |
 | release_date | TMDB release date or TV first air date |
 | popularity | TMDB popularity score at retrieval |
 | vote_average, vote_count | TMDB score out of ten and number of votes |

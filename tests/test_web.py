@@ -8,7 +8,7 @@ import pytest
 import requests
 
 from app import app, requests_by_ip
-from app.enrich import details, lookup
+from app.enrich import details, lookup, metadata
 from src.export_web import export
 
 
@@ -16,6 +16,7 @@ def test_export(tmp_path, monkeypatch):
     def fake_get(path, **params):
         if path == "movie/7":
             return {"genres": [{"name": "Drama"}], "poster_path": "/abc.jpg", "runtime": 100,
+                    "budget": 0, "revenue": 8200000,
                     "original_language": "en", "popularity": 42, "vote_count": 10, "vote_average": 8}
         return {"total_pages": 0, "results": []}
 
@@ -46,6 +47,8 @@ def test_export(tmp_path, monkeypatch):
     assert not queued["watched"]
     assert rated["poster_path"] == "/abc.jpg"
     assert rated["media_type"] == "movie" and rated["tmdb_id"] == 7
+    assert rated["budget"] is None and rated["revenue"] == 8200000
+    assert queued["budget"] is None and queued["revenue"] is None
     assert rated["genres"] == ["Drama"]
     assert rated["crowd"] == 4 and rated["rating"] == 4.5
     assert queued["unmatched"] and queued["watchlist"]
@@ -101,7 +104,7 @@ def test_match_nearby_year_and_cache(client, monkeypatch):
     empty = {"total_pages": 0, "results": []}
     match = {"total_pages": 1, "results": [{"title": "Example", "original_title": "Example", "id": 1, "release_date": "2019-03-12"}]}
     movie = {
-        "genres": [{"name": "Drama"}], "runtime": 0,
+        "genres": [{"name": "Drama"}], "runtime": 0, "budget": 4000000, "revenue": 0,
         "production_countries": [{"name": "Japan", "iso_3166_1": "JP"},
                                  {"name": "Hong Kong", "iso_3166_1": "HK"}],
         "credits": {"crew": [{"name": "A", "job": "Director"}], "cast": []},
@@ -112,6 +115,7 @@ def test_match_nearby_year_and_cache(client, monkeypatch):
     for _ in range(2):
         response = client.post("/api/enrich", json=batch)
         film = response.json["films"][0]
+        assert film["budget"] == 4000000 and film["revenue"] is None
         assert film["crowd"] == 4 and film["runtime"] is None
         assert film["countryCodes"] == ["JP", "HK"]
         assert film["directors"] == ["A"] and film["poster_path"] == "/a.jpg"
@@ -137,3 +141,13 @@ def test_limits_and_failure(client, monkeypatch):
     assert client.post("/api/enrich", json=batch).status_code == 502
     limited = client.post("/api/enrich", json=batch)
     assert limited.status_code == 429 and "Retry-After" in limited.headers
+
+
+@pytest.mark.parametrize("kind,amount,expected", [
+    ("movie", None, None), ("movie", 0, None), ("movie", -1, None),
+    ("movie", 1200, 1200), ("tv", 1200, None), (None, 1200, None),
+])
+def test_movie_money(kind, amount, expected):
+    item = {} if amount is None else {"budget": amount, "revenue": amount}
+    data = metadata(kind, item)
+    assert data["budget"] == data["revenue"] == expected
