@@ -26,11 +26,8 @@
       <span class="monogram" aria-hidden="true">MLA</span>
       <span class="site-name"><b>M</b>y <b>L</b>etterboxd <b>A</b>nalytics</span>
     </a>
-    <nav class="primary-nav" aria-label="Main">
-      <a href="/" {% if upload %}aria-current="page"{% endif %}>Your Analytics</a>
-      <a href="/dev" {% if not upload %}aria-current="page"{% endif %}>Dev's Analytics</a>
-    </nav>
     <nav class="support-nav" aria-label="Project links">
+      <a class="dev-link" href="/dev" {% if not upload %}aria-current="page"{% endif %}>Dev's Analytics</a>
       <a href="https://github.com/RobbenWijanathan/my-letterboxd-analytics" target="_blank"
          rel="noopener noreferrer" aria-label="View repository on GitHub" title="GitHub repository">
         <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -128,6 +125,7 @@
 <footer class="wrap">
   <a href="https://www.themoviedb.org/"><img src="/static/tmdb.svg" alt="TMDB" width="55"></a>
   <div>This product uses the TMDB API but is not endorsed or certified by TMDB.<br>Not affiliated with Letterboxd.</div>
+  <span class="credit">Made by Robben Wijanathan</span>
 </footer>
 </body>
 </html>
