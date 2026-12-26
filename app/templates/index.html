@@ -22,10 +22,27 @@
 <body>
 <header>
   <div class="wrap bar">
-    <a class="brand" href="/" aria-label="My Letterboxd Analytics">MLA</a>
-    <nav>
+    <a class="brand" href="/">
+      <span class="monogram" aria-hidden="true">MLA</span>
+      <span class="site-name"><b>M</b>y <b>L</b>etterboxd <b>A</b>nalytics</span>
+    </a>
+    <nav class="primary-nav" aria-label="Main">
       <a href="/" {% if upload %}aria-current="page"{% endif %}>Your Analytics</a>
       <a href="/dev" {% if not upload %}aria-current="page"{% endif %}>Dev's Analytics</a>
+    </nav>
+    <nav class="support-nav" aria-label="Project links">
+      <a href="https://github.com/RobbenWijanathan/my-letterboxd-analytics" target="_blank"
+         rel="noopener noreferrer" aria-label="View repository on GitHub" title="GitHub repository">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.39v-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82A7.69 7.69 0 0 1 8 3.84c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.08-1.88 3.75-3.66 3.95.29.25.54.74.54 1.49v2.2c0 .22.15.47.55.39A8 8 0 0 0 8 0Z"/>
+        </svg>
+      </a>
+      <a href="https://ko-fi.com/robnw" target="_blank" rel="noopener noreferrer"
+         aria-label="Support Robben on Ko-fi" title="Support on Ko-fi">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill-rule="evenodd" d="M2 4h16a6 6 0 0 1 0 12h-1a5 5 0 0 1-5 4H6a5 5 0 0 1-5-5V5a1 1 0 0 1 1-1Zm15 3v6h1a3 3 0 0 0 0-6Zm-8 9 4-4c2.8-3.1-1.3-6.7-4-3.7C6.3 5.3 2.2 8.9 5 12Z"/>
+        </svg>
+      </a>
     </nav>
   </div>
 </header>
