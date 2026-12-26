@@ -1,4 +1,18 @@
 * { box-sizing: border-box; }
+@media screen { #report { display: none; } }
+#export { margin-left: auto; color: var(--green); font-size: 13px; padding: 6px 10px; }
+.world svg { display: block; width: 100%; fill: #344553; stroke: var(--bg); stroke-width: .65; }
+.world [role=button] { cursor: pointer; }
+.world [role=button]:is(:hover,:focus) { stroke: white; stroke-width: 2; }
+.legend, .map-detail { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 12px; color: var(--muted); }
+.legend i { width: 22px; height: 9px; }
+.legend span { margin: 0 6px; }
+.map-detail { height: 24px; color: var(--text); }
+@media (max-width: 450px) {
+  #export { font-size: 11px; padding: 5px; }
+  .jump { flex-wrap: wrap; }
+  #geography .heading { flex-wrap: wrap; }
+}
 :root {
   color-scheme: dark;
   --bg: #141d26;

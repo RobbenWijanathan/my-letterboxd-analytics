@@ -77,7 +77,9 @@ def test_match_nearby_year_and_cache(client, monkeypatch):
     empty = {"total_pages": 0, "results": []}
     match = {"total_pages": 1, "results": [{"title": "Example", "original_title": "Example", "id": 1}]}
     movie = {
-        "genres": [{"name": "Drama"}], "production_countries": [], "runtime": 0,
+        "genres": [{"name": "Drama"}], "runtime": 0,
+        "production_countries": [{"name": "Japan", "iso_3166_1": "JP"},
+                                 {"name": "Hong Kong", "iso_3166_1": "HK"}],
         "credits": {"crew": [{"name": "A", "job": "Director"}], "cast": []},
         "vote_count": 10, "vote_average": 8, "poster_path": "/a.jpg",
     }
@@ -87,6 +89,7 @@ def test_match_nearby_year_and_cache(client, monkeypatch):
         response = client.post("/api/enrich", json=batch)
         film = response.json["films"][0]
         assert film["crowd"] == 4 and film["runtime"] is None
+        assert film["countryCodes"] == ["JP", "HK"]
         assert film["directors"] == ["A"] and film["poster_path"] == "/a.jpg"
     assert get.call_count == 4
     assert get.call_args_list[1].kwargs["year"] == 2019

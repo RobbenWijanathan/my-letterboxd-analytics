@@ -49,6 +49,7 @@ def details(movie_id: int) -> dict:
         "poster_path": movie.get("poster_path"),
         "genres": [item["name"] for item in movie["genres"]],
         "countries": [item["name"] for item in movie["production_countries"]],
+        "countryCodes": [item.get("iso_3166_1") for item in movie["production_countries"]],
         "language": movie.get("original_language"),
         "runtime": movie.get("runtime") or None,
         "popularity": movie.get("popularity"),

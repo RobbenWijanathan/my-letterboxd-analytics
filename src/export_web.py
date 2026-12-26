@@ -16,11 +16,14 @@ def rows(path: Path) -> list[dict]:
 def film_record(row: dict, cache: Path) -> dict:
     movie_id = row["tmdb_id"]
     poster = row.get("poster_path")
-    # Older notebook exports only have posters in the cached movie details.
-    if "poster_path" not in row and movie_id.isdecimal():
+    countries = json.loads(row["countries"])
+    codes = {}
+    if movie_id.isdecimal():
         path = cache / f"movie_{movie_id}.json"
         if path.exists():
-            poster = json.loads(path.read_text(encoding="utf-8")).get("poster_path")
+            movie = json.loads(path.read_text(encoding="utf-8"))
+            poster = poster or movie.get("poster_path")
+            codes = {c["name"]: c["iso_3166_1"] for c in movie.get("production_countries", [])}
 
     return {
         "title": row["Name"],
@@ -29,7 +32,8 @@ def film_record(row: dict, cache: Path) -> dict:
         "genres": json.loads(row["genres"]),
         "directors": json.loads(row["directors"]),
         "cast": json.loads(row["cast"]),
-        "countries": json.loads(row["countries"]),
+        "countries": countries,
+        "countryCodes": [codes.get(name) for name in countries],
         "language": row["language"],
         "runtime": float(row["runtime"]) if row["runtime"] else None,
         "popularity": float(row["popularity"]) if row.get("popularity") else None,

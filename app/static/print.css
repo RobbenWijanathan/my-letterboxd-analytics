@@ -1,0 +1,43 @@
+@page { size: A4; margin: 14mm 14mm 16mm; }
+:root {
+  color-scheme: light;
+  --bg: white;
+  --text: #14261e;
+  --green: #126841;
+  --muted: #44594f;
+  --line: #c1d3c9;
+}
+* { animation: none !important; transition: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+body:has(#report) > :not(#report), button, nav, input, select, .strip { display: none !important; }
+#report { display: block; font: 10pt/1.35 Arial,sans-serif; }
+#report * { transform: none !important; opacity: 1 !important; }
+#report h1 { font-size: 24pt; margin-bottom: 4pt; }
+#report .part { break-before: page; font-size: 19pt; margin-top: 0; }
+#report h2 { font-size: 11pt; color: var(--green); letter-spacing: .6px; margin: 12pt 0 5pt; break-after: avoid; }
+#report section { margin: 12pt 0; break-inside: avoid; }
+#report .heading { margin-bottom: 6pt; min-height: 0; padding: 0; break-after: avoid; }
+#report .heading h2 { margin-top: 0; }
+#report .numbers { display: flex; padding: 10pt 0; }
+#report .stat { padding-left: 8pt; }
+#report .stat b { font-size: 14pt; }
+#report .stat span, #report small { font-size: 8pt; }
+#report section > img { display: block; width: 100%; }
+#report table { font-size: 9pt; }
+#report thead { display: table-header-group; }
+#report tr, #report footer { break-inside: avoid; }
+#report th, #report td { font-size: 9pt; padding: 3pt; border-color: #dbe6de; }
+#report th { white-space: nowrap; }
+#report .box-row { break-inside: avoid; }
+#report th { font-weight: bold; }
+#report .matrix { overflow: visible; }
+#report .heat { border-spacing: 1px; }
+#report .heat th, #report .heat td { min-width: 0; padding: 3pt 1pt; font-size: 7pt; color: #10291c; position: static; }
+#report .box-row { grid-template-columns: 27% 42% 31%; padding: 3pt 0; font-size: 9pt; }
+#report .box-row small:last-child { text-align: right; }
+#report .boxes { height: 10px; }
+#report .median { background: black; }
+#report .quartiles { background: #98d3af; }
+#report .world svg { width: 85%; margin: auto; fill: #e3eae6; stroke: white; }
+#report .legend { margin-bottom: 12pt; }
+#report footer { width: 100%; padding: 6pt 0; margin: 0; font-size: 8pt; }
+#report footer img { width: 32px; }

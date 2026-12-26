@@ -4,6 +4,10 @@ My Letterboxd Analytics (MLA) is a Flask dashboard for Letterboxd exports. **You
 
 The Top Rated strip pauses on hover or with the pause button. The dashboard follows your device's reduced-motion setting.
 
+Select a country on the production map to filter the catalogue. Each co-production counts once per country. **Export PDF** opens the browser print dialog. Choose **Save as PDF** for a complete A4 report including all watched titles, regardless of filters. Watchlist picks use past ratings for shared directors or genres with at least three films, falling back to the TMDB rating.
+
+The local map uses [@svg-maps/world 2.0.0](https://www.npmjs.com/package/@svg-maps/world/v/2.0.0), based on [MapSVG](https://mapsvg.com/maps/world) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). MLA adds shading and markers for small territories.
+
 ## Run locally
 
 From the repository root, create an environment with `python -m venv .venv`. Activate it with `.\.venv\Scripts\Activate.ps1` on Windows or `source .venv/bin/activate` on macOS/Linux.
