@@ -95,13 +95,25 @@
     <small id="share-note" role="status"></small>
   </dialog>
   <div id="dashboard" hidden>
-    <nav class="jump" aria-label="Dashboard">
-      <a href="#insights">Insights</a>
-      <a href="#catalogue">Catalogue</a>
-      {% if not upload %}<a href="#recommendations">Recommendations</a>{% endif %}
-      <button id="images">Download images</button>
-      <button id="export">Export PDF</button>
-    </nav>
+    {% set share_label = "Share Your Stats" if upload else "Share Dev's Stats" %}
+    {% set share_icon %}
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/>
+        <path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/>
+      </svg>
+    {% endset %}
+    <div class="result-bar">
+      <nav class="jump" aria-label="Dashboard">
+        <a href="#insights">Insights</a>
+        <a href="#catalogue">Catalogue</a>
+        {% if not upload %}<a href="#recommendations">Recommendations</a>{% endif %}
+        <button class="share-stats" id="floating-share" aria-label="{{ share_label }}" aria-haspopup="dialog" hidden>{{ share_icon }}</button>
+      </nav>
+      <div class="result-actions">
+        <button class="share-stats" id="images" aria-haspopup="dialog">{{ share_icon }}{{ share_label }}</button>
+        <button id="export">Export PDF</button>
+      </div>
+    </div>
     <h2 class="part" id="insights">Insights</h2>
     <div id="stats"></div>
     <div id="favorites"></div>

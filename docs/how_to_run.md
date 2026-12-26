@@ -80,7 +80,7 @@ For an unresolved or incorrect match, copy the exact film URI from your export a
 
 ## 8. Check the dashboard
 
-Try a 30-day calendar and a specific year, then open **Download images**. Groups appear only when their data is available. Preview a single group or choose **All groups** and **Save ZIP**. Share or download the displayed PNG using the buttons below the preview. Use **Export PDF** for the complete catalogue.
+Try a 30-day calendar and a specific year, then open **Share Your Stats** (or **Share Dev's Stats** on the dev page). Groups appear only when their data is available. Preview a single group or choose **All groups** and **Save ZIP**. Share or download the displayed PNG using the buttons below the preview. Use **Export PDF** for the complete catalogue.
 
 For an existing Railway CLI deployment, rebuild the snapshot locally and copy the updated Python files, templates and static assets (including both JSON files) into the linked deployment folder. Run `railway up` there. Pushing to GitHub alone does not update a CLI-only deployment.
 

@@ -1,6 +1,7 @@
 """Check the public report and film lookup without contacting TMDB."""
 
 import json
+from html import unescape
 from unittest.mock import Mock
 
 import pytest
@@ -87,7 +88,10 @@ def test_page_roles(client):
     assert 'id="file"' in home and 'id="recommendations"' not in home
     assert 'id="recommendations"' in dev and 'id="file"' not in dev
     assert 'href="#recommendations"' in dev and "Coming soon" in dev
+    assert "Share Your Stats" in home and "Share Dev's Stats" in unescape(dev)
     for html in (home, dev):
+        assert html.count('id="floating-share"') == 1
+        assert "Download images" not in html
         assert html.count('id="images"') == 1
         assert 'jszip.min.js' in html and 'id="image-group"' in html
     assert client.get("/analyze").location == "/"

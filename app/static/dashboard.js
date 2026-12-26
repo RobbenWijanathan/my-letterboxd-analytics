@@ -134,6 +134,7 @@ function rollPosters(strip, track, controls, update) {
 
   function play() {
     const step = track.children[1].getBoundingClientRect().left - track.firstChild.getBoundingClientRect().left;
+    if (step <= 0) return; // Print mode hides the poster strip.
     const offset = strip.scrollLeft;
     // A final viewport of repeated covers keeps the seam out of sight.
     for (const original of [...track.children].slice(0, 6)) {
@@ -465,7 +466,14 @@ async function loadSnapshot() {
   renderMetadata(snapshot.films);
 }
 
-byId("images").onclick = openImages;
+const shareStats = byId("images");
+const floatingShare = byId("floating-share");
+shareStats.onclick = floatingShare.onclick = openImages;
+
+// Keep the shortcut inside the sticky row, clear of the charts.
+new IntersectionObserver(([entry]) => {
+  floatingShare.hidden = entry.isIntersecting || entry.boundingClientRect.top >= 0;
+}, {rootMargin: "-56px 0px 0px"}).observe(shareStats);
 if (!byId("file")) loadSnapshot().catch(() => {
   byId("status").textContent = "Could not load film data.";
 });
