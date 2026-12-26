@@ -36,34 +36,86 @@ function heatmap(parent, corner, columns, rows) {
 function calendar(diary) {
   const days = new Map();
   for (const {date} of diary) days.set(date, (days.get(date) || 0) + 1);
-  const years = new Set(diary.map(entry => entry.date.slice(0, 4)));
+  const dates = [...days.keys()].sort();
+  const latest = dates.at(-1);
   const block = section(byId("calendar"), "Watch calendar");
-  const select = node("select");
-  select.setAttribute("aria-label", "Calendar year");
-  for (const year of [...years].sort().reverse()) select.add(new Option(year, year));
+  const range = node("select");
+  range.id = "calendar-range";
+  range.setAttribute("aria-label", "Calendar range");
+  range.add(new Option("Range", ""));
+  range.options[0].disabled = true;
+  for (const [label, value] of [["30 days", "30d"], ["6 months", 6], ["1 year", 12],
+                                ["3 years", 36], ["5 years", 60], ["All time", "all"]]) {
+    range.add(new Option(label, value));
+  }
+  const year = node("select");
+  year.id = "calendar-year";
+  year.setAttribute("aria-label", "Calendar year");
+  year.add(new Option("Year", ""));
+  year.options[0].disabled = true;
+  for (const y of new Set(dates.map(d => d.slice(0, 4)).reverse())) year.add(new Option(y, y));
+  year.selectedIndex = 1;
   const count = node("small");
   const controls = node("div", null, "controls");
-  controls.append(count, select);
+  controls.append(count, range, year);
   block.firstChild.append(controls);
   const body = node("div");
   block.append(body);
-  const columns = Array.from({length: 31}, (_, i) => i + 1);
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const columns = Array.from({length: 31}, (_, i) => i + 1);
+  const iso = date => date.toISOString().slice(0, 10);
+
   function draw() {
-    const year = select.value;
-    count.textContent = "n = " + diary.filter(entry => entry.date.startsWith(year)).length;
-    const rows = months.map((month, i) => {
-      const length = new Date(year, i + 1, 0).getDate();
-      const values = columns.map(day => {
-        if (day > length) return null;
-        const date = new Date(Date.UTC(year, i, day)).toISOString().slice(0, 10);
-        return days.get(date) || 0;
-      });
-      return [month, values];
-    });
+    let start = dates[0];
+    let end = latest;
+    if (year.value) {
+      start = year.value + "-01-01";
+      end = year.value + "-12-31";
+    } else if (range.value === "30d") {
+      start = iso(new Date(Date.parse(end) - 29 * 86400000));
+    } else if (range.value !== "all") {
+      // Clamp the anniversary at month end, then exclude that boundary.
+      const [y, m, d] = end.split("-").map(Number);
+      const month = m - Number(range.value);
+      const last = new Date(Date.UTC(y, month, 0)).getUTCDate();
+      start = iso(new Date(Date.UTC(y, month - 1, Math.min(d, last) + 1)));
+    }
+    const n = diary.filter(e => e.date >= start && e.date <= end).length;
+    count.textContent = "n = " + n;
+    body.dataset.period = start + " – " + end;
+    const rows = [];
+    const long = !year.value && (range.value === "all" || Number(range.value) > 12);
+    if (long) {
+      const totals = new Map();
+      for (const [date, value] of days) {
+        if (date < start || date > end) continue;
+        const key = date.slice(0, 7);
+        totals.set(key, (totals.get(key) || 0) + value);
+      }
+      for (let y = Number(start.slice(0, 4)); y <= Number(end.slice(0, 4)); y++) {
+        rows.push([y, months.map((_, i) => {
+          const key = y + "-" + String(i + 1).padStart(2, "0");
+          return key < start.slice(0, 7) || key > end.slice(0, 7) ? null : totals.get(key) || 0;
+        })]);
+      }
+      heatmap(body, "Year", months, rows);
+      return;
+    }
+    const cursor = new Date(start.slice(0, 7) + "-01");
+    while (iso(cursor) <= end) {
+      const key = iso(cursor).slice(0, 7);
+      const length = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 0)).getUTCDate();
+      const label = months[cursor.getUTCMonth()] + (year.value ? "" : " " + cursor.getUTCFullYear());
+      rows.push([label, columns.map(day => {
+        const date = key + "-" + String(day).padStart(2, "0");
+        return day > length || date < start || date > end ? null : days.get(date) || 0;
+      })]);
+      cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+    }
     heatmap(body, "Day", columns, rows);
   }
-  select.onchange = draw;
+  year.onchange = () => { range.value = ""; draw(); };
+  range.onchange = () => { year.value = ""; draw(); };
   draw();
 }
 
@@ -171,6 +223,7 @@ function filmCharts(rated) {
     const groups = groupFilms(rated, key).slice(0, 8);
     if (!groups.length) continue;
     const block = section(byId(key === "countries" ? "geography" : "leaders"), "Top " + title.toLowerCase(), "n ≥ 3");
+    block.dataset.field = key;
     const rows = groups.map(([name, films]) => [
       name, films.length, average(films.map(f => f.rating)).toFixed(2) + " ★",
     ]);

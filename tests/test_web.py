@@ -11,7 +11,8 @@ from app.enrich import details, lookup
 from src.export_web import export
 
 
-def test_export(tmp_path):
+def test_export(tmp_path, monkeypatch):
+    monkeypatch.setattr("src.export_web.POSTERS", {"Other (2018)": "/fallback.jpg"})
     data = tmp_path / "data/processed"
     static = tmp_path / "app/static"
     for folder in [data, static]:
@@ -32,6 +33,7 @@ def test_export(tmp_path):
     rated, queued, unrated = result["films"]
     assert rated["watchedDate"] == "2024-02-02" and rated["popularity"] == 42
     assert unrated["watched"] and unrated["rating"] is None
+    assert queued["poster_path"] == "/fallback.jpg"
     assert not queued["watched"]
     assert rated["poster_path"] == "/abc.jpg"
     assert rated["genres"] == ["Drama"]
@@ -76,6 +78,9 @@ def test_page_roles(client):
     assert 'id="file"' in home and 'id="recommendations"' not in home
     assert 'id="recommendations"' in dev and 'id="file"' not in dev
     assert 'href="#recommendations"' in dev and "Coming soon" in dev
+    for html in (home, dev):
+        assert html.count('id="images"') == 1
+        assert 'jszip.min.js' in html and 'id="image-group"' in html
     assert client.get("/analyze").location == "/"
 
 
@@ -106,6 +111,21 @@ def test_ambiguous_match(client, monkeypatch):
     monkeypatch.setattr("app.enrich.get", Mock(return_value={"total_pages": 1, "results": results}))
     response = client.post("/api/enrich", json=batch)
     assert response.json == {"films": [{"unmatched": True}]}
+
+
+def test_artwork_does_not_resolve_ambiguous_metadata(client, monkeypatch):
+    monkeypatch.setattr("app.enrich.POSTERS", {"Example (2020)": "/reviewed.jpg"})
+    monkeypatch.setattr("app.enrich.get", Mock(return_value={"total_pages": 2, "results": []}))
+    film = client.post("/api/enrich", json=batch).json["films"][0]
+    assert film == {"unmatched": True, "poster_path": "/reviewed.jpg"}
+
+
+def test_search_poster_requires_matching_year(client, monkeypatch):
+    films = [{"title": "Example", "release_date": "2015-01-01", "poster_path": "/old.jpg"},
+             {"title": "Example", "release_date": "2020-02-01", "poster_path": "/new.jpg"}]
+    monkeypatch.setattr("app.enrich.get", Mock(return_value={"total_pages": 2, "results": films}))
+    film = client.post("/api/enrich", json=batch).json["films"][0]
+    assert film == {"unmatched": True, "poster_path": "/new.jpg"}
 
 
 def test_limits_and_failure(client, monkeypatch):

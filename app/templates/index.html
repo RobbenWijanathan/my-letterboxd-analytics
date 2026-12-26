@@ -6,6 +6,7 @@
   <title>{{ "Your Analytics" if upload else "Dev's Analytics" }} · My Letterboxd Analytics</title>
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/print.css" media="print">
+  <script defer src="/static/vendor/jszip.min.js"></script>
   <script defer src="/static/world.js"></script>
   <script defer src="/static/report.js"></script>
   <link rel="icon" type="image/svg+xml" href="/static/mla.svg">
@@ -15,7 +16,6 @@
   <script defer src="/static/download.js"></script>
   <script defer src="/static/dashboard.js"></script>
   {% if upload %}
-  <script defer src="/static/vendor/jszip.min.js"></script>
   <script defer src="/static/vendor/papaparse.min.js"></script>
   <script defer src="/static/upload.js"></script>
   {% endif %}
@@ -67,27 +67,29 @@
   <h1>Dev's Analytics <span>Robben Wijanathan</span></h1>
   {% endif %}
   <div id="status" role="status"></div>
-  <template id="png-button">
-    <button type="button" class="download">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
-      </svg>
-    </button>
-  </template>
   <dialog id="png-preview" aria-labelledby="preview-title">
-    <div class="heading">
-      <h2 id="preview-title"></h2>
-      <a hidden>Download PNG</a>
-      <button type="button">Close</button>
+    <div class="heading"><h2 id="preview-title">Download images</h2><button id="close-preview">Close</button></div>
+    <div class="image-options">
+      <label>Format<select id="image-format">
+        <option value="1350">Instagram Post · 1080 × 1350</option>
+        <option value="1920">Story · 1080 × 1920</option>
+      </select></label>
+      <label>Group<select id="image-group"></select></label>
     </div>
-    <p role="status"></p>
     <div class="preview-scroll"><img hidden alt=""></div>
+    <div class="image-actions">
+      <button id="previous-page" aria-label="Previous page">‹</button>
+      <small id="page-number" role="status"></small>
+      <button id="next-page" aria-label="Next page">›</button>
+      <button id="save-images">Download</button>
+    </div>
   </dialog>
   <div id="dashboard" hidden>
     <nav class="jump" aria-label="Dashboard">
       <a href="#insights">Insights</a>
       <a href="#catalogue">Catalogue</a>
       {% if not upload %}<a href="#recommendations">Recommendations</a>{% endif %}
+      <button id="images">Download images</button>
       <button id="export">Export PDF</button>
     </nav>
     <h2 class="part" id="insights">Insights</h2>

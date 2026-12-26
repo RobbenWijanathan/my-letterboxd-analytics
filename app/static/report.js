@@ -89,17 +89,21 @@ function buildReport(films) {
         .sort((a,b) => b.count - a.count).map(r => [r.name, r.count, r.mean?.toFixed(2) ?? "—"]));
     }
   }
-  const year = document.querySelector("#calendar select");
+  const year = byId("calendar-year");
   if (year) {
     const original = year.value;
-    for (const option of year.options) {
+    const range = byId("calendar-range");
+    const previous = range.value;
+    for (const option of [...year.options].slice(1)) {
       year.value = option.value;
       year.onchange();
       const copy = reportBlock(report, byId("calendar").firstChild);
       copy.querySelector("h2").textContent += " · " + year.value + " · " + byId("calendar").querySelector("small").textContent;
     }
     year.value = original;
-    year.onchange();
+    range.value = previous;
+    if (original) year.onchange();
+    else range.onchange();
   }
   if (!byId("metadata").hidden) {
     const dimension = byId("dimension");

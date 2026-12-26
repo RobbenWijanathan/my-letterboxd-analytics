@@ -78,6 +78,12 @@ Replace the old export files in `data/raw/`, including any optional files that c
 
 For an unresolved or incorrect match, find the movie on TMDB and copy the numeric ID after `/movie/` in its URL. In `data/overrides.csv`, keep the header and add the exact film URI from the export followed by a comma and the ID. Use `TV` in the ID column for a confirmed series. Keep one row per URI. Rerun all cells. Confirmed TV entries stay in the review file with reason TV.
 
+## 8. Check the dashboard
+
+Try a 30-day calendar and a specific year, then open **Download images**. Groups appear only when their data is available. Preview a single group or select **All groups** to collect the available pages in one ZIP. Use **Export PDF** for the complete catalogue.
+
+For an existing Railway CLI deployment, rebuild the snapshot locally and copy the updated Python files, templates and static assets (including both JSON files) into the linked deployment folder. Run `railway up` there. Pushing to GitHub alone does not update a CLI-only deployment.
+
 ## Troubleshooting
 
 - **PowerShell blocks activation.** Run `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` and launch with `.\.venv\Scripts\jupyter.exe lab notebooks/analysis.ipynb`. Copy the example environment file if needed.
@@ -87,3 +93,4 @@ For an unresolved or incorrect match, find the movie on TMDB and copy the numeri
 - **429, timeout or service error.** Wait and rerun. Completed matches and details are cached. For a 404 on a manual ID, verify the movie ID.
 - **Cached miss.** Add an override. To refresh one movie’s metadata, remove its corresponding `movie_ID.json` from the cache and rerun.
 - **Missing trend.** Check diary coverage and the viewing date rules in the [methodology](methodology.md).
+- **Missing poster.** Check the match first. If a movie or series only needs artwork, add its exact `Title (Year)` and TMDB poster path to `app/static/posters.json`. Rebuild the snapshot, restart Flask and reload the ZIP to refresh saved results. A title and year remain visible if the CDN is unavailable.

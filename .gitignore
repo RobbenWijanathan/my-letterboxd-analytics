@@ -6,6 +6,7 @@ app/static/films.json
 .virtual_documents/
 
 # Personal data and cache
+data/letterboxd/
 data/raw/*
 !data/raw/.gitkeep
 data/cache/*
