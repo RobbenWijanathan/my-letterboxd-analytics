@@ -60,6 +60,7 @@ function catalogue(watched) {
       return direction * (left - right);
     });
     byId("result-count").textContent = results.length + " of " + watched.length + " watched films";
+    byId("catalogue").posterData = {films: results, mode: "catalogue"};
     grid.replaceChildren();
     shown = 0;
     showMore();

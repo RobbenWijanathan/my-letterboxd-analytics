@@ -12,6 +12,7 @@
   <script defer src="/static/vendor/chart.umd.min.js"></script>
   <script defer src="/static/charts.js"></script>
   <script defer src="/static/catalogue.js"></script>
+  <script defer src="/static/download.js"></script>
   <script defer src="/static/dashboard.js"></script>
   {% if upload %}
   <script defer src="/static/vendor/jszip.min.js"></script>
@@ -46,6 +47,12 @@
 <main class="wrap">
   {% if upload %}
   <h1>Your Analytics</h1>
+  <ol id="instructions">
+    <li>Open Letterboxd <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener noreferrer">Settings &gt; Data</a>.</li>
+    <li>Click “Export Your Data”.</li>
+    <li>A ZIP file downloads.</li>
+    <li>Drop that ZIP here (no need to unzip).</li>
+  </ol>
   <div id="drop">
     <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
     <strong>Drop your Letterboxd export here</strong>
@@ -54,12 +61,28 @@
     <button id="clear" hidden>Clear data</button>
     <input type="file" id="file" accept=".zip" hidden>
   </div>
-  <small id="privacy">ZIP stays in your browser. Only film titles and years are sent for matching.</small>
+  <small id="privacy">Your ZIP isn't stored. Results stay in this tab for the session. Only titles and years are sent for matching.</small>
   <progress id="progress" hidden></progress>
   {% else %}
   <h1>Dev's Analytics <span>Robben Wijanathan</span></h1>
   {% endif %}
   <div id="status" role="status"></div>
+  <template id="png-button">
+    <button type="button" class="download">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+      </svg>
+    </button>
+  </template>
+  <dialog id="png-preview" aria-labelledby="preview-title">
+    <div class="heading">
+      <h2 id="preview-title"></h2>
+      <a hidden>Download PNG</a>
+      <button type="button">Close</button>
+    </div>
+    <p role="status"></p>
+    <div class="preview-scroll"><img hidden alt=""></div>
+  </dialog>
   <div id="dashboard" hidden>
     <nav class="jump" aria-label="Dashboard">
       <a href="#insights">Insights</a>

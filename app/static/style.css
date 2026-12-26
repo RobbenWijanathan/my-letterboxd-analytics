@@ -13,7 +13,7 @@
   .jump { flex-wrap: wrap; }
   #geography .heading { flex-wrap: wrap; }
 }
-:root {
+:root, .png-frame {
   color-scheme: dark;
   --bg: #141d26;
   --line: #34414d;
@@ -21,7 +21,13 @@
   --text: #edf3f7;
   --green: #54da99;
 }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", Arial, sans-serif; }
+body, .png-frame { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", Arial, sans-serif; }
+.png-frame > section, .png-frame > details { margin: 0; }
+.png-frame .matrix { overflow: visible; }
+.png-frame .heat th:first-child { position: static; }
+.png-frame summary { list-style: none; }
+.png-frame ul { columns: 3; }
+.png-frame li { break-inside: avoid; }
 .wrap { width: min(1100px, 91%); margin: auto; }
 header { background: #0e161f; border-bottom: 1px solid #26323e; }
 nav, .heading, .controls, footer, #drop { display: flex; align-items: center; }
@@ -103,6 +109,20 @@ footer { border-top: 1px solid var(--line); padding: 24px 0 36px; gap: 22px; fon
 progress { accent-color: var(--green); width:100%; height:9px; }
 #status:not(:empty) { margin: 12px 0; }
 #status button { margin-left: 10px; padding: 4px 12px; }
+#instructions { margin: -6px 0 22px; padding-left: 22px; line-height: 1.7; font-size: 14px; }
+#instructions li::marker, #instructions a { color: var(--green); }
+#instructions a:hover { text-decoration: underline; }
+.heading > h2 { margin-right: auto; }
+.download { border: 0; background: transparent; color: var(--muted); padding: 8px; margin-left: 6px; line-height: 0; vertical-align: middle; }
+#png-preview { width: min(94vw, 1050px); padding: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line); }
+#png-preview::backdrop { background: #080d13db; }
+#png-preview .heading { flex-wrap: wrap; font-size: 13px; }
+#png-preview a { color: var(--green); }
+#png-preview p:empty { display: none; }
+.preview-scroll { max-height: 70dvh; overflow: auto; }
+.preview-scroll img { width: 100%; vertical-align: top; cursor: zoom-in; }
+.preview-scroll img.zoom { width: auto; cursor: zoom-out; }
+body:has(#png-preview[open]) { overflow: hidden; }
 @media(max-width:850px) {
   .strip { --columns:4; --gap:12px; }
   .stat { padding-left: 2%; }
