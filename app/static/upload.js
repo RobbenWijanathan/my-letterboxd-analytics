@@ -135,7 +135,8 @@ async function enrichFilms(data) {
   const films = data.films;
   choose.disabled = true;
   message.replaceChildren();
-  const pending = films.filter(f => f.year && !f.checked);
+  // Refresh older sessions once. Explicit nulls are completed lookups.
+  const pending = films.filter(f => f.year && (!f.checked || !("budget" in f) || !("revenue" in f)));
   progress.hidden = false;
   progress.max = films.length;
   progress.value = films.length - pending.length;
@@ -204,9 +205,11 @@ drop.ondrop = event => {
 };
 
 try {
-  sessionStorage.removeItem("mla-export");
-  const saved = sessionStorage.getItem(sessionKey);
-  if (saved) showExport(JSON.parse(saved));
+  const saved = sessionStorage.getItem(sessionKey) || sessionStorage.getItem("mla-export");
+  if (saved) {
+    showExport(JSON.parse(saved));
+    sessionStorage.removeItem("mla-export");
+  }
 } catch {
   message.textContent = "Session unavailable. Choose a ZIP.";
 }

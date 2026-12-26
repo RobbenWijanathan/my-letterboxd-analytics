@@ -125,6 +125,12 @@ def names(items: list[dict]) -> list[str]:
     return list(dict.fromkeys(person["name"] for person in items))
 
 
+def movie_amount(kind: str | None, value: int | None) -> int | None:
+    if kind == "movie" and value is not None and value > 0:
+        return value
+    return None
+
+
 def metadata(kind: str | None, item: dict) -> dict:
     runtime = item.get("runtime") or 0
     credits = item.get("credits", {})
@@ -143,6 +149,8 @@ def metadata(kind: str | None, item: dict) -> dict:
         "composers": names([p for p in crew if p.get("job") == "Original Music Composer"]),
         "keywords": names(keywords.get("keywords", keywords.get("results", []))),
         "runtime": runtime if kind == "movie" and runtime > 0 else None,
+        "budget": movie_amount(kind, item.get("budget")),
+        "revenue": movie_amount(kind, item.get("revenue")),
         "poster_path": item.get("poster_path"),
         "release_date": item.get("first_air_date" if kind == "tv" else "release_date"),
         "popularity": item.get("popularity"),
@@ -159,6 +167,8 @@ def web_fields(kind: str | None, ident: int | None, info: dict) -> dict:
         "media_type": kind,
         "tmdb_id": ident,
         "unmatched": ident is None,
+        "budget": movie_amount(kind, info.get("budget")),
+        "revenue": movie_amount(kind, info.get("revenue")),
         "runtime": info["runtime"] if kind == "movie" else None,
         "crowd": info["vote_average"] / 2 if info["vote_average"] is not None else None,
     }

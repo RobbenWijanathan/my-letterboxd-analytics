@@ -32,7 +32,10 @@ function catalogue(watched) {
     const batch = results.slice(shown, shown + 36);
     const fragment = document.createDocumentFragment();
     for (const film of batch) {
-      const caption = film.rating == null ? "Unrated" : film.rating + " ★";
+      let caption = film.rating == null ? "Unrated" : film.rating + " ★";
+      if (sort.value === "budget" || sort.value === "revenue") {
+        caption = compactUSD(film[sort.value]);
+      }
       fragment.append(poster(film, film.rating, caption));
     }
     grid.append(fragment);

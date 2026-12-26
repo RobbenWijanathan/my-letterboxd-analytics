@@ -12,6 +12,12 @@ Local URI overrides take precedence over cached matches. Upload requests contain
 
 The notebook keeps unresolved films and treats absent metadata as missing. Runtime must be positive. Crowd averages require votes. EDA reports sample sizes and ranks groups with at least three distinct films. A positive rating gap means the personal rating exceeds half the TMDB average.
 
+## Money
+
+Only watched movies with positive reported amounts qualify. Each scatter plot needs three complete pairs. Dollar axes are logarithmic and stars are linear. Budget tiers start at $0, $10M, $50M and $100M, with each upper bound excluded. Show a mean only for tiers with three or more ratings and plot at least two qualifying tiers. Low-budget favorites are the five highest personal ratings below $10M.
+
+The revenue-to-budget ratio uses movies with both amounts and shows extremes when at least three qualify. It measures gross revenue relative to production budget. Marketing, distribution costs and exhibitor shares are unavailable, so it cannot establish profit. TMDB figures are nominal USD at the time the metadata was cached.
+
 ## Interpretation and limitations
 
 Small samples can make rankings unstable. Correlations describe associations. Missing metadata and ambiguous names can affect group counts. Viewing trends use diary dates, and current ratings may have changed since a viewing.

@@ -60,6 +60,8 @@ def film_record(row: dict) -> dict:
         info[key] = json.loads(row.get(key) or "[]")
     for key in ["runtime", "popularity", "vote_average"]:
         info[key] = float(row[key]) if row.get(key) else None
+    for key in ["budget", "revenue"]:
+        info[key] = int(float(row[key])) if row.get(key) else None
     info["poster_path"] = row.get("poster_path") or None
     return {
         **web_fields(row.get("media_type") or None, ident, info),

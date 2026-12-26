@@ -276,7 +276,7 @@ function shelf(parent, title, films, mode = "rating") {
   update();
 }
 
-function plot(parent, title, n, labels, values, color = green, type = "bar", xLabel = "", yLabel = "Films") {
+function plot(parent, title, n, labels, values, color = green, type = "bar", xLabel = "", yLabel = "Films", options = {}) {
   const block = section(parent, title, "n = " + n);
   const area = node("div", null, "plot");
   if (type === "line") area.classList.add("line");
@@ -308,6 +308,8 @@ function plot(parent, title, n, labels, values, color = green, type = "bar", xLa
       label: item => xLabel + ": " + item.raw.x + " · " + item.raw.y + " ★",
     }};
   }
+  Object.assign(scales, options.scales);
+  if (options.tooltip) plugins.tooltip = options.tooltip;
   if (radar) area.classList.add("radar");
   const chart = new Chart(canvas, {
     type,
@@ -342,7 +344,7 @@ function renderBasic({films, diary}) {
   stopPosters?.();
   reveal.disconnect();
   for (const chart of charts.splice(0)) chart.destroy();
-  for (const id of ["favorites", "distributions", "activity", "calendar", "scatters", "breakdown", "leaders"]) {
+  for (const id of ["favorites", "distributions", "activity", "calendar", "scatters", "money", "breakdown", "leaders"]) {
     byId(id).replaceChildren();
   }
   byId("dashboard").hidden = false;
@@ -419,6 +421,7 @@ function rankings(films) {
 
 function renderMetadata(films) {
   byId("metadata").hidden = false;
+  moneyInsights(films);
   worldMap(films);
   recommendations(films);
   for (const block of document.querySelectorAll("#metadata > section, #unmatched")) observe(block);

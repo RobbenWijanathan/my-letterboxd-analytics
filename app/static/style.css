@@ -95,6 +95,11 @@ figure:is(:hover,:focus) strong { opacity:1; }
 figure:is(:hover,:focus) .cover::after { border:2px solid var(--green); }
 figcaption { color: var(--green); font-size: 16px; text-align: center; margin-top: 7px; letter-spacing: 1px; }
 .pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 4%; }
+#money .plot { height: 240px; }
+.png-frame .money-records table:not(.heat) th:first-child { width: 28%; }
+.money-records th:nth-child(2) { width: 38%; }
+.money-records th:nth-child(3) { width: 10%; }
+.money-records td:nth-child(2) { overflow-wrap: anywhere; }
 .plot { height: 205px; position: relative; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 td, th { text-align: right; padding: 9px 0 9px 8px; border-bottom: 1px solid #293642; }

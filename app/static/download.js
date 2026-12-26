@@ -27,6 +27,7 @@ function imageGroups() {
     "General Plots": blocks("#distributions section, #activity section"),
     "Watch Calendar": blocks("#calendar section"),
     "Scatter Plots": blocks("#scatters section"),
+    "Money": blocks("#money section"),
     "Genre x Decade": blocks("#breakdown section:has(.heat)"),
     "Genres and Decades": blocks("#breakdown section:not(:has(.heat))"),
     "People": blocks("#leaders section:not([data-field=language])"),
@@ -273,6 +274,12 @@ async function renderImage(page, signal, resolution) {
   ctx.fillStyle = "#edf3f7";
   ctx.font = "bold 27px Arial";
   ctx.fillText(page.title, 0, 66, contentWidth);
+  if (page.title === "Money") {
+    ctx.font = "14px Arial";
+    ctx.fillStyle = "#b1c1d0";
+    ctx.fillText(moneyNote, 110, 65);
+    ctx.fillStyle = "#edf3f7";
+  }
   const extra = (page.height - 106 - page.used) / page.tiles.length;
   let y = 86;
   for (const tile of page.tiles) {

@@ -12,6 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/mla.svg">
   <script defer src="/static/vendor/chart.umd.min.js"></script>
   <script defer src="/static/charts.js"></script>
+  <script defer src="/static/money.js"></script>
   <script defer src="/static/catalogue.js"></script>
   <script defer src="/static/download.js"></script>
   <script defer src="/static/dashboard.js"></script>
@@ -121,6 +122,7 @@
     <div class="pair" id="activity"></div>
     <div id="calendar"></div>
     <div class="pair" id="scatters"></div>
+    <div class="pair" id="money"></div>
     <div id="breakdown"></div>
     <div class="pair" id="leaders"></div>
     <div class="pair" id="geography"></div>
@@ -157,6 +159,8 @@
           <option value="difference">Rating difference</option><option value="title">Title</option>
           <option value="year">Release year</option><option value="watchedDate">Watch date</option>
           <option value="runtime">Runtime</option>
+          <option value="budget">Budget (USD)</option>
+          <option value="revenue">Revenue (USD)</option>
         </select>
         <button id="order" aria-label="Reverse sort order">↓</button>
         <button id="reset">Reset</button>
