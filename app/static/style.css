@@ -110,7 +110,6 @@ details { margin-top: 32px; }
 summary { cursor: pointer; }
 ul { padding-left: 20px; color: var(--muted); overflow-wrap: anywhere; }
 footer { border-top: 1px solid var(--line); padding: 24px 0 36px; gap: 22px; font-size: 12px; }
-.credit { margin-left: auto; color: #8295a5; font-size: 11px; white-space: nowrap; }
 #drop { flex-direction: column; gap: 10px; padding: 54px 12px; border: 1px dashed #586d7d; text-align: center; }
 #drop svg { fill: none; stroke: var(--green); stroke-width: 1.6; }
 #drop.over { border-color: var(--green); }
@@ -193,7 +192,6 @@ body:has(#png-preview[open]) { overflow: hidden; }
   .brand { gap: 8px; }
   footer { flex-wrap: wrap; gap: 12px; }
   footer div { flex: 1; }
-  .credit { width: 100%; text-align: right; }
   .monogram { font-size: 24px; }
   .site-name { font-size: clamp(14px, 4vw, 18px); }
   nav { gap: 14px; }
