@@ -164,6 +164,13 @@ async function enrichFilms(data) {
 }
 
 function showExport(data) {
+  // Only the public landing page is indexable. Results have no shareable URL.
+  if (!document.querySelector('meta[name="robots"]')) {
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "noindex, nosnippet";
+    document.head.append(robots);
+  }
   current = data;
   byId("instructions").hidden = true;
   drop.classList.add("compact");
@@ -191,6 +198,7 @@ async function analyze(file) {
   }
 }
 
+choose.disabled = false;
 choose.onclick = () => fileInput.click();
 fileInput.onchange = () => analyze(fileInput.files[0]);
 drop.ondragover = event => {

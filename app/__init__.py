@@ -1,5 +1,6 @@
-"""Two pages and a title-only movie lookup endpoint."""
+"""Letterboxd dashboards, public guides and title-only movie lookup."""
 
+import json
 import os
 from pathlib import Path
 from threading import Lock
@@ -7,12 +8,17 @@ from time import monotonic
 
 import requests
 from dotenv import load_dotenv
-from flask import Flask, redirect, render_template, request
+from flask import Flask, redirect, request
 
+from . import seo
 from .enrich import lookup
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 app = Flask(__name__)
+app.config["SITE_URL"] = seo.public_origin()
+app.get("/guides/<slug>")(seo.guide)
+app.get("/sitemap.xml")(seo.sitemap)
+app.get("/robots.txt")(seo.robots)
 app.config.update(MAX_CONTENT_LENGTH=16 * 1024, BATCH_LIMIT=8, REQUESTS_PER_MINUTE=60)
 requests_by_ip = {}
 lock = Lock()
@@ -20,17 +26,33 @@ lock = Lock()
 
 @app.get("/")
 def home():
-    return render_template("index.html", upload=True)
+    return seo.page("/", upload=True)
 
 
 @app.get("/analyze")
 def analyze():
-    return redirect("/")
+    return redirect("/", code=301)
 
 
 @app.get("/dev")
 def dev():
-    return render_template("index.html", upload=False)
+    # Only aggregate the public snapshot for readers without JavaScript.
+    try:
+        snapshot = json.loads((Path(app.static_folder) / "films.json").read_text(encoding="utf-8"))
+        ratings = [film["rating"] for film in snapshot["films"] if film.get("rating") is not None]
+        summary = {"rated": len(ratings), "favorites": ratings.count(5),
+                   "entries": len(snapshot.get("diary", []))}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        summary = None
+    return seo.page("/dev", upload=False, summary=summary)
+
+
+@app.after_request
+def protect_data(response):
+    if request.path.startswith("/api/") or request.path == "/static/films.json":
+        response.headers["X-Robots-Tag"] = "noindex, nosnippet"
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @app.errorhandler(413)

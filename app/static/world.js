@@ -1,12 +1,13 @@
 // Local @svg-maps/world 2.0.0 uses lowercase ISO country IDs.
-const world = fetch("/static/vendor/world-2.0.0.svg")
-  .then(response => response.text())
-  .then(xml => new DOMParser().parseFromString(xml, "image/svg+xml").documentElement);
+let world;
 let mapReady;
 
 function worldMap(films) {
   const watched = films.filter(f => (f.watched ?? !f.watchlist) && f.countries?.length);
   if (!watched.length) return;
+  world ??= fetch("/static/vendor/world-2.0.0.svg")
+    .then(response => response.text())
+    .then(xml => new DOMParser().parseFromString(xml, "image/svg+xml").documentElement);
   const block = section(byId("geography"), "Production countries");
   const metric = node("select");
   metric.setAttribute("aria-label", "Map metric");

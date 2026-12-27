@@ -108,6 +108,7 @@ function poster(film, score, caption, item = node("figure")) {
     const img = node("img");
     img.alt = "";
     img.loading = "lazy";
+    img.decoding = "async";
     img.onerror = retryPoster;
     img.src = "https://image.tmdb.org/t/p/w342" + film.poster_path;
     cover.append(img);

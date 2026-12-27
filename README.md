@@ -75,6 +75,14 @@ python -m flask --app app run
 
 Open `http://127.0.0.1:5000/` and drop in your ZIP.
 
+## Public deployment and search
+
+Deploy the complete `app/` directory with a production WSGI server serving `app:app`. Set `TMDB_READ_ACCESS_TOKEN` as a server secret. Set `SITE_URL` to the public HTTPS origin, for example `https://stats.example.org`, without a path. It controls canonical links, social previews, the sitemap and image credits. If blank, MLA uses Railway’s public domain or the local development address.
+
+Publish the demo only with a snapshot intended for public viewing. See the [export steps](docs/how_to_run.md). Uploaded results stay in the browser and have no public page.
+
+After redeploying, check `/robots.txt`, `/sitemap.xml` and `/static/preview.jpg` on the live domain. Verify the property in Google Search Console, submit `sitemap.xml` and inspect the homepage and guides. Forks should replace the Google verification tag in `app/templates/base.html` with their own.
+
 ## Tech stack
 
 - **Web** · Python, Flask, Jinja, CSS and vanilla JavaScript

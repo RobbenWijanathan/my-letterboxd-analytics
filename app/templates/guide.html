@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<article class="guide">
+  {% if slug == "export-letterboxd-data" %}
+  <h1>How to export your Letterboxd data</h1>
+  <ol>
+    <li>Sign in to Letterboxd in your browser and open <a href="https://letterboxd.com/settings/data/">Settings &gt; Data</a>.</li>
+    <li>Select <strong>Export Your Data</strong>. Keep the downloaded ZIP intact. On a phone, look in Files or Downloads.</li>
+    <li>Open <a href="/">My Letterboxd Analytics</a>, select <strong>Choose ZIP</strong> and pick the archive. Your browser reads it locally.</li>
+  </ol>
+  <h2>Missing ratings or watch dates?</h2>
+  <p>MLA looks for <code>ratings.csv</code> in the ZIP. If your browser automatically unpacked the archive,
+    download it again with automatic extraction disabled. The limits are 10 MB per ZIP and 5,000 distinct titles.</p>
+  <p>The calendar needs dated entries in <code>diary.csv</code>. Marking a film watched alone gives no watch date.
+    After logging more films, export again and choose <strong>Change ZIP</strong> to refresh the dashboard.</p>
+  <h2>What leaves your browser?</h2>
+  <p>Only titles and release years are sent for matching. MLA can cache those lookups. Your ratings and diary dates stay in your tab.
+    Use <strong>Clear data</strong> on a shared device and remove the downloaded ZIP separately.</p>
+  {% elif slug == "letterboxd-stats" %}
+  <h1>How to read your free Letterboxd statistics</h1>
+  <p>Start with <a href="/dev">the live demo</a> or <a href="/">open your own ZIP</a>. Try these three comparisons.</p>
+  <h2>Where do most of your ratings land?</h2>
+  <p>Find the tallest bar in your rating distribution. Two people can average three stars even if one mostly
+    gives threes and the other splits their votes between ones and fives. The spread shows the difference.</p>
+  <h2>Which genres do you rate highest?</h2>
+  <p>Choose Genre under Highest rated. Check the sample size alongside each average. Rankings require at least
+    three films. A film with two genres counts in both, so genre totals can exceed your film count.</p>
+  <h2>Where do you disagree with TMDB?</h2>
+  <p>Sort the catalogue by Rating difference. MLA halves the TMDB score to put it on a five-star scale.
+    If you gave a film four stars and TMDB gives it six out of ten, the difference is +1 star.
+    Reverse the order to find films you liked less than the crowd.</p>
+  {% else %}
+  <h1>Make a Letterboxd Wrapped-style year in review</h1>
+  <p>Build your own recap from diary entries. This independent calendar uses the dates you watched films,
+    so an older film you watched this year counts too.</p>
+  <ol>
+    <li><a href="/">Open your export</a> and find <strong>Watch calendar</strong> in Insights.</li>
+    <li>Pick a specific year for January through December. The <strong>1 year</strong> range ends on your latest watch date instead.</li>
+    <li>Read <strong>n</strong> as the number of viewings, including rewatches. Look for clusters of busy days.
+      Switch years to compare the same months.</li>
+    <li>Choose <strong>Share Your Stats</strong>, then <strong>Watch Calendar</strong>. Select Story or Post,
+      check the preview and download the PNG or share it from your device.</li>
+  </ol>
+  <h2>Why do other totals stay the same?</h2>
+  <p>The year selector changes only the calendar. The overview still covers your entire export.
+    If a year is missing, check that you logged dated diary entries that year.</p>
+  {% endif %}
+</article>
+{% include "guide_links.html" %}
+{% endblock %}

@@ -2,6 +2,7 @@
 const pageWidth = 480;
 const inset = 20;
 const contentWidth = pageWidth - inset * 2;
+const imageMargins = 86 + 36; // Header and site credit
 const density = 2160 / pageWidth;
 
 function imageGroups() {
@@ -229,7 +230,7 @@ function groupTiles(blocks, limit) {
 }
 
 function imagePages(title, blocks, height) {
-  const limit = height - 106;
+  const limit = height - imageMargins;
   const tiles = title.startsWith("Overview - ") ? overviewTiles(blocks, limit) : groupTiles(blocks, limit);
   const pages = [];
   let page;
@@ -270,6 +271,10 @@ async function renderImage(page, signal, resolution) {
   ctx.fillText("My Letterboxd Analytics", 54, 31);
   ctx.textAlign = "right";
   ctx.fillText(page.number, contentWidth, 31);
+  const host = new URL(document.querySelector('link[rel="canonical"]').href).hostname;
+  const credit = ["localhost", "127.0.0.1"].includes(host) ? "github.com/RobbenWijanathan/my-letterboxd-analytics" : host;
+  ctx.font = "12px Arial";
+  ctx.fillText(credit, contentWidth, page.height - 12, contentWidth);
   ctx.textAlign = "left";
   ctx.fillStyle = "#edf3f7";
   ctx.font = "bold 27px Arial";
@@ -280,7 +285,7 @@ async function renderImage(page, signal, resolution) {
     ctx.fillText(moneyNote, 110, 65);
     ctx.fillStyle = "#edf3f7";
   }
-  const extra = (page.height - 106 - page.used) / page.tiles.length;
+  const extra = (page.height - imageMargins - page.used) / page.tiles.length;
   let y = 86;
   for (const tile of page.tiles) {
     signal.throwIfAborted();
