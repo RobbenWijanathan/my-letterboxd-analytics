@@ -66,6 +66,7 @@ def film_record(row: dict) -> dict:
     return {
         **web_fields(row.get("media_type") or None, ident, info),
         "title": row["Name"],
+        "letterboxdUrl": row[URI],
         "year": int(row["Year"]) if row["Year"] else None,
         "watchedDate": row.get("Watched Date") or None,
         "reason": row.get("reason", ""),

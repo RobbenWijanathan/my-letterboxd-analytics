@@ -41,6 +41,7 @@ def test_export(tmp_path, monkeypatch):
     export(tmp_path)
     result = json.loads((static / "films.json").read_text())
     rated, queued, unrated = result["films"]
+    assert rated["letterboxdUrl"] == "one"
     assert rated["watchedDate"] == "2024-02-02" and rated["popularity"] == 42
     assert unrated["watched"] and unrated["rating"] is None
     assert queued["poster_path"] is None

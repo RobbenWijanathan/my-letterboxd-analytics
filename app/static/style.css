@@ -91,8 +91,8 @@ figure { margin: 0; scroll-snap-align: start; min-width: 0; }
 .cover span { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .cover small { display: block; text-align: center; }
 .cover strong { opacity:0; position:absolute; bottom:0; width:100%; background:#0a1019ef; white-space:pre-line; max-height:100%; overflow:auto; }
-figure:is(:hover,:focus) strong { opacity:1; }
-figure:is(:hover,:focus) .cover::after { border:2px solid var(--green); }
+figure:is(:hover,:focus-within) strong { opacity:1; }
+figure:is(:hover,:focus-within) .cover::after { border:2px solid var(--green); }
 figcaption { color: var(--green); font-size: 16px; text-align: center; margin-top: 7px; letter-spacing: 1px; }
 .pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 4%; }
 #money .plot { height: 240px; }
@@ -383,5 +383,5 @@ button.share-stats, button.share-stats:hover:enabled { color: #0b231b; }
   .visible > .plot.line::after { animation-name: trace; }
   .cover { transition: transform 260ms cubic-bezier(.22,.75,.28,1); }
   .cover strong { transition: opacity 220ms ease; }
-  figure:is(:hover,:focus-visible) .cover { transform: translateY(-5px); }
+  figure:is(:hover,:focus-within) .cover { transform: translateY(-5px); }
 }

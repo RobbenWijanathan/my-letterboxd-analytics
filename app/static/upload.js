@@ -90,6 +90,10 @@ async function parseExport(file) {
                         watched: false, watchedDate: null, watchlist: false, unmatched: !validYear});
       }
       const film = films.get(key);
+      // Diary URLs point to a member's log entry, not the film.
+      if (name !== "diary.csv" && row["Letterboxd URI"]) {
+        film.letterboxdUrl = row["Letterboxd URI"].trim();
+      }
       if (name !== "watchlist.csv") film.watched = true;
       if (name === "diary.csv") {
         const date = row["Watched Date"];

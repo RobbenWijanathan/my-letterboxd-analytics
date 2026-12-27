@@ -96,9 +96,25 @@ function retryPoster() {
   this.src = this.src.replace("/w342/", "/w185/");
 }
 
+function letterboxdLink(film) {
+  const url = film.letterboxdUrl || "";
+  if (/^https:\/\/(?:boxd\.it\/[a-z0-9]+|(?:www\.)?letterboxd\.com\/film\/[a-z0-9-]+)\/?$/i.test(url)) {
+    return url;
+  }
+  // Older snapshots and diary-only entries may have only a TMDB ID.
+  if (Number.isInteger(film.tmdb_id) && film.tmdb_id > 0) {
+    return "https://letterboxd.com/tmdb/" + film.tmdb_id + (film.media_type === "tv" ? "/tv" : "");
+  }
+  const query = film.title + (film.year ? " " + film.year : "");
+  return "https://letterboxd.com/search/films/" + encodeURIComponent(query) + "/";
+}
+
 function poster(film, score, caption, item = node("figure")) {
-  item.tabIndex = 0;
-  const cover = node("div", null, "cover");
+  item.removeAttribute("tabindex");
+  const cover = node("a", null, "cover");
+  cover.href = letterboxdLink(film);
+  cover.target = "_blank";
+  cover.rel = "noopener noreferrer";
   const title = film.title + (film.year ? " (" + film.year + ")" : "");
   const fallback = node("div");
   fallback.append(node("span", film.title));
@@ -114,7 +130,7 @@ function poster(film, score, caption, item = node("figure")) {
     cover.append(img);
   }
   const info = title + "\n" + (score == null ? "Unrated" : score + " ★");
-  item.setAttribute("aria-label", info);
+  cover.setAttribute("aria-label", info + " · Open on Letterboxd in a new tab");
   cover.append(node("strong", info));
   item.append(cover, node("figcaption", caption));
   return item;
@@ -143,7 +159,7 @@ function rollPosters(strip, track, controls, update) {
       const image = copy.querySelector("img");
       if (image) image.onerror = retryPoster;
       copy.setAttribute("aria-hidden", "true");
-      copy.tabIndex = -1;
+      copy.querySelector(".cover").tabIndex = -1;
       track.append(copy);
     }
     strip.classList.add("running");
@@ -192,7 +208,10 @@ function rollPosters(strip, track, controls, update) {
   }
   strip.addEventListener("touchstart", browse, {passive: true});
   strip.addEventListener("wheel", event => { if (event.deltaX) browse(); }, {passive: true});
-  strip.onfocusin = browse;
+  strip.onfocusin = event => {
+    // Switching to manual mode removes the repeated covers before a click finishes.
+    if (!event.target.closest('[aria-hidden="true"]')) browse();
+  };
   controls.addEventListener("click", event => {
     if (!toggle.contains(event.target)) browse();
   }, true);
@@ -233,7 +252,12 @@ function shelf(parent, title, films, mode = "rating") {
       if (entry.isIntersecting) mount(entry.target);
     }
   }, {root: strip, rootMargin: "0px 600px"});
-  track.onfocusin = event => mount(event.target);
+  track.onfocusin = event => {
+    if (pending.has(event.target)) {
+      mount(event.target);
+      event.target.querySelector(".cover").focus();
+    }
+  };
   for (const [index, film] of films.entries()) {
     const score = film.rating;
     let caption = "★".repeat(Math.floor(score)) + (score % 1 ? "½" : "");
