@@ -1,29 +1,93 @@
-# My Letterboxd Analytics
+<p align="center">
+  <img src="app/static/mla.svg" width="84" alt="MLA logo">
+</p>
+<h1 align="center">My Letterboxd Analytics</h1>
+<p align="center">Drop in your Letterboxd ZIP to see what you watch, how you rate it, and where you disagree with TMDB.</p>
 
-Explore your Letterboxd ratings, viewing history and film catalogue in a Flask dashboard. Compare your ratings with TMDB, explore the production map and box office charts, and export a PDF or shareable images.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.11 or newer">
+  <img src="https://img.shields.io/badge/Flask-3.1%2B-253746?logo=flask&amp;logoColor=white" alt="Flask 3.1 or newer">
+  <img src="https://img.shields.io/badge/TMDB-API-087E8B?logo=themoviedatabase&amp;logoColor=white" alt="TMDB API">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-238653" alt="MIT license for code"></a>
+  <a href="https://ko-fi.com/robnw"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&amp;logoColor=white" alt="Support MLA on Ko-fi"></a>
+</p>
 
-## Run locally
+![Your Analytics dashboard with rating stats and a row of top-rated film posters](docs/images/overview.jpg)
 
-Use Python 3.11 or newer. In the repository root, run `python -m venv .venv` (or `python3 -m venv .venv`). Activate with `.\.venv\Scripts\Activate.ps1` on Windows PowerShell or `source .venv/bin/activate` on macOS/Linux.
+## Features
 
-Run `python -m pip install -r requirements.txt`. Copy `.env.example` to `.env` and set `TMDB_READ_ACCESS_TOKEN` to your [TMDB API Read Access Token](docs/how_to_run.md#4-set-up-tmdb).
+- 🎬 Search your watched films and filter by genre, decade, country, language or director.
+- ⭐ Find your biggest disagreements with the TMDB crowd.
+- 🗓️ Track movie marathons, quiet months and rewatches on your watch calendar.
+- 🌍 Pick a country on the map to see which films you watched from there.
+- 📊 See how your ratings vary with runtime, budget and box office revenue.
+- 📤 Save a full PDF or share selected stats as an Instagram Post or Story.
+
+## Screenshots
+
+**What gets five stars?**
+
+![Ratings plotted against release year, TMDB score, runtime and popularity](docs/images/charts.jpg)
+
+**Your catalogue, sorted by box office revenue**
+
+![Search and filter controls above a poster grid with revenue in USD](docs/images/catalogue.jpg)
+
+**Around the world by average rating**
+
+![Production countries shaded by average rating alongside the top countries table](docs/images/world-map.jpg)
+
+**A hot take for your Story**
+
+<p align="center">
+  <img src="docs/images/share-preview.jpg" width="360" alt="Instagram Story preview of films rated above and below the TMDB average">
+</p>
+
+## Get your Letterboxd data
+
+1. Sign in to Letterboxd and open **Settings → Data**.
+2. Click **Export Your Data** and download the ZIP.
+3. Drop the ZIP into MLA. Leave it zipped.
+
+Your browser opens the ZIP. Only film titles and release years go to the server for TMDB matching. **Clear data** removes the results from your tab.
+
+## Quick start
+
+With Git and Python 3.11+ installed, clone the repo and create a virtual environment.
+
+```sh
+git clone https://github.com/RobbenWijanathan/my-letterboxd-analytics.git
+cd my-letterboxd-analytics
+python -m venv .venv
+```
+
+Activate the environment using the [Windows or macOS/Linux instructions](docs/how_to_run.md#2-create-a-virtual-environment), then install the dependencies.
+
+```sh
+python -m pip install -r requirements.txt
+```
+
+In TMDB, open **Settings → API** and copy your [API Read Access Token](docs/how_to_run.md#4-set-up-tmdb). Copy `.env.example` to `.env`, paste the token after `TMDB_READ_ACCESS_TOKEN=` and save. Start the app.
 
 ```sh
 python -m flask --app app run
 ```
 
-- [Your Analytics](http://127.0.0.1:5000/) reads a Letterboxd ZIP in the browser. Only titles and years go to the server for TMDB matching. Results stay in the tab until cleared or the session ends.
-- [Dev's Analytics](http://127.0.0.1:5000/dev) needs a local `app/static/films.json`. To build it, extract your export into `data/raw/`, run [the notebook](notebooks/analysis.ipynb) in JupyterLab, then run `python -m src.export_web`. The snapshot is public to visitors of your instance and excluded from the current Git tree.
+Open `http://127.0.0.1:5000/` and drop in your ZIP.
 
-See [setup and updates](docs/how_to_run.md), [methodology](docs/methodology.md), [data dictionary](docs/data_dictionary.md) and [contributing](CONTRIBUTING.md). Run offline tests with `python -m pytest -q`.
+## Tech stack
 
-## Deploy
+- **Web** · Python, Flask, Jinja, CSS and vanilla JavaScript
+- **Charts and imports** · Chart.js, JSZip, Papa Parse and the TMDB API
+- **Analysis** · JupyterLab, pandas, NumPy, Matplotlib and seaborn
 
-Install the dashboard dependencies from `requirements.txt`, set the token through your host and deploy `app/` with a reviewed snapshot. Run `waitress-serve --listen=0.0.0.0:8000 app:app` from its parent directory. Use your host's assigned port and configure HTTPS and trusted proxy settings. Keep raw exports, caches and `.env` outside the deployment.
+[How the stats work](docs/methodology.md) · [Data dictionary](docs/data_dictionary.md)
 
-## License and credits
+## Contributing and support
 
-The [MIT license](LICENSE) covers original project code only. Personal ratings, diary entries, exports, TMDB data, posters and branding are excluded. Bundled libraries and the map retain their [third-party licenses and credits](THIRD_PARTY.md).
+[Contribute a change](CONTRIBUTING.md) or [buy me a coffee](https://ko-fi.com/robnw).
+
+The [MIT license](LICENSE) covers the original code only. Personal ratings, exports and TMDB data are excluded. See [third-party credits](THIRD_PARTY.md) for the map, libraries and logo.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
