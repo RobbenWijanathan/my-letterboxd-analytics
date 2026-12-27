@@ -21,5 +21,3 @@ The revenue-to-budget ratio uses movies with both amounts and shows extremes whe
 ## Interpretation and limitations
 
 Small samples can make rankings unstable. Correlations describe associations. Missing metadata and ambiguous names can affect group counts. Viewing trends use diary dates, and current ratings may have changed since a viewing.
-
-Watchlist picks summarize shared directors or genres using observed ratings, with the TMDB average as a fallback.

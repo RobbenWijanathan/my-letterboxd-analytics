@@ -1,31 +1,3 @@
-function recommendations(films) {
-  const rated = films.filter(f => f.rating != null);
-  const queue = films.filter(f => f.watchlist && !f.watched && f.rating == null);
-  if (!queue.length) return;
-  const history = new Map();
-  for (const key of ["directors", "genres"]) {
-    for (const [name, group] of groupFilms(rated, key)) {
-      history.set(name, {mean: average(group.map(f => f.rating)), count: group.length});
-    }
-  }
-  const rows = [];
-  for (const film of queue) {
-    const names = [...(film.directors || []), ...(film.genres || [])];
-    const matches = names.filter(name => history.has(name));
-    matches.sort((a, b) => history.get(b).mean - history.get(a).mean);
-    const name = matches[0];
-    if (!name && !film.crowd) continue;
-    const match = history.get(name);
-    const reason = match ? name + " · " + match.mean.toFixed(2) + " ★ across " + match.count + " films"
-                         : "TMDB · " + film.crowd.toFixed(2) + " ★";
-    rows.push({film, reason, score: match?.mean ?? film.crowd});
-  }
-  if (!rows.length) return;
-  rows.sort((a, b) => b.score - a.score);
-  const block = section(byId("picks"), "Watchlist picks", "n = " + queue.length);
-  table(block, ["Film", "Reason"], rows.slice(0, 8).map(row => [row.film.title, row.reason]));
-}
-
 function printChart(chart) {
   const canvas = node("canvas");
   const config = chart.config;
@@ -81,7 +53,7 @@ function buildReport(films) {
   const watched = films.filter(f => f.watched ?? !f.watchlist);
   reportBlock(report, byId("stats")).className = "numbers";
   report.append(document.querySelector("footer").cloneNode(true));
-  for (const source of document.querySelectorAll("#distributions section, #activity section, #scatters section, #money section, #breakdown section, #leaders section, #geography section, #picks section")) {
+  for (const source of document.querySelectorAll("#distributions section, #activity section, #scatters section, #money section, #breakdown section, #leaders section, #geography section")) {
     const copy = reportBlock(report, source);
     if (source.regions) {
       copy.querySelector(".heading").append(node("small", source.querySelector("select").selectedOptions[0].text));

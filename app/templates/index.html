@@ -107,7 +107,6 @@
       <nav class="jump" aria-label="Dashboard">
         <a href="#insights">Insights</a>
         <a href="#catalogue">Catalogue</a>
-        {% if not upload %}<a href="#recommendations">Recommendations</a>{% endif %}
         <button class="share-stats" id="floating-share" aria-label="{{ share_label }}" aria-haspopup="dialog" hidden>{{ share_icon }}</button>
       </nav>
       <div class="result-actions">
@@ -126,7 +125,6 @@
     <div id="breakdown"></div>
     <div class="pair" id="leaders"></div>
     <div class="pair" id="geography"></div>
-    <div id="picks"></div>
     <div id="metadata" hidden>
       <section>
         <div class="heading">
@@ -170,7 +168,6 @@
       <div id="grid"></div>
       <button id="more" hidden>Show more</button>
     </div>
-    {% if not upload %}<div id="recommendations"><h2 class="part">Recommendations</h2><p class="empty">Coming soon</p></div>{% endif %}
   </div>
 </main>
 <footer class="wrap">

@@ -16,7 +16,7 @@ function imageGroups() {
   const groups = {
     "Overview": [...blocks("#stats, #metadata > section:has(#comparison)"),
                  ...blocks("#differences section"),
-                 ...blocks("#metadata > section:has(#groups), #picks section")],
+                 ...blocks("#metadata > section:has(#groups)")],
     "Overview - Underrated & Overrated": gaps,
     "Overview - Top Rated": top,
     "Overview - Worst Rated": worst,

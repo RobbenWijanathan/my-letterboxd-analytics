@@ -54,7 +54,7 @@ def test_export(tmp_path, monkeypatch):
     assert queued["unmatched"] and queued["watchlist"]
     assert result["diary"] == [{"date": "2024-02-02", "rewatch": True}]
     assert set(result) == {"films", "diary"}
-    assert all("prediction" not in film and "validation" not in film for film in result["films"])
+    assert queued["rating"] is None
 
 
 def test_export_rejects_missing_watchlist_film(tmp_path):
@@ -88,11 +88,12 @@ batch = [{"title": "Example", "year": 2020}]
 def test_page_roles(client):
     home = client.get("/").get_data(as_text=True)
     dev = client.get("/dev").get_data(as_text=True)
-    assert 'id="file"' in home and 'id="recommendations"' not in home
-    assert 'id="recommendations"' in dev and 'id="file"' not in dev
-    assert 'href="#recommendations"' in dev and "Coming soon" in dev
+    assert 'id="file"' in home and 'id="file"' not in dev
     assert "Share Your Stats" in home and "Share Dev's Stats" in unescape(dev)
     for html in (home, dev):
+        assert html.count('href="#') == 2
+        for target in ("insights", "catalogue"):
+            assert f'href="#{target}"' in html and f'id="{target}"' in html
         assert html.count('id="floating-share"') == 1
         assert "Download images" not in html
         assert html.count('id="images"') == 1

@@ -339,7 +339,6 @@ function histogram(parent, title, values, labels, color) {
 
 function renderBasic({films, diary}) {
   byId("geography").replaceChildren();
-  byId("picks").replaceChildren();
   byId("export").onclick = () => exportReport(films);
   stopPosters?.();
   reveal.disconnect();
@@ -423,7 +422,6 @@ function renderMetadata(films) {
   byId("metadata").hidden = false;
   moneyInsights(films);
   worldMap(films);
-  recommendations(films);
   for (const block of document.querySelectorAll("#metadata > section, #unmatched")) observe(block);
   byId("dimension").onchange = () => rankings(films);
   rankings(films);
