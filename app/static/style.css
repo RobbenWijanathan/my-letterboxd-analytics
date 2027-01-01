@@ -55,7 +55,11 @@ nav a[aria-current], nav a:hover { color: var(--text); border-color: var(--green
 .support-nav .dev-link { width: auto; margin-right: 10px; font-size: 13px; font-weight: 400; }
 .support-nav .dev-link:is(:hover, :focus-visible, [aria-current]) { color: #d3dfe8; }
 .support-nav svg { width: 22px; fill: currentColor; }
-.support-nav a:last-child svg { width: 26px; }
+.support-nav .kofi-support { margin-left: 10px; line-height: 1; }
+.support-nav .kofi-support .btn-container { min-width: 0; }
+.support-nav .kofi-button, .support-nav .kofi-fallback { width: auto; height: auto; }
+.support-nav .kofi-button .kofitext { color: var(--bg) !important; text-shadow: none; }
+.support-nav .kofi-fallback { min-height: 40px; padding: 2px 12px; border-radius: 7px; background: var(--green); color: var(--bg); font-weight: 700; white-space: nowrap; }
 main { min-height: 75vh; padding: 36px 0 64px; }
 h1 { font-size: clamp(25px, 3vw, 34px); letter-spacing: -1.2px; line-height: 1.22; margin: 0 0 26px; }
 h1 span { color: #b1c1d0; font-weight: 400; }
@@ -188,7 +192,8 @@ body:has(#png-preview[open]) { overflow: hidden; }
 @media(max-width:650px) {
   .wrap { width: 92%; }
   main { padding-top: 25px; }
-  .bar { padding: 8px 0; gap: 8px; }
+  .bar { grid-template-columns: 1fr; padding: 8px 0; gap: 8px; }
+  .support-nav { justify-content: space-between; }
   .brand { gap: 8px; }
   footer { flex-wrap: wrap; gap: 12px; }
   footer div { flex: 1; }

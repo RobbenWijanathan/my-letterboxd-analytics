@@ -44,7 +44,10 @@ def test_public_pages(client):
         headings.add(heading)
         descriptions.add(meta["description"])
         if path.startswith("/guides/"):
-            assert "<script" not in html and 'href="/"' in html
+            assert 'href="/"' in html
+            assert re.findall(r'<script src="([^"]+)"', html) == [
+                "https://storage.ko-fi.com/cdn/widget/Widget_2.js"
+            ]
         for link in re.findall(r'(?:href|src)="(/[^"]*)"', html):
             assert client.get(unescape(link)).status_code == 200, link
     assert len(titles) == len(headings) == len(descriptions) == len(PATHS)
